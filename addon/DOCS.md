@@ -35,7 +35,12 @@ screen remembers its pairing. Tap it in Settings > Screens to rename it, pick it
 Compact for a small touch screen, Phone) and choose what it shows: the sections in its menu, the one it opens on, its
 speaker and when the photo screensaver starts. Remove it there too. A compact screen can hang either way round:
 turned upright, it rearranges every section to suit a tall screen and moves its menu to a bar along the bottom. Pick up
-to four tabs for that bar under "Bottom bar when upright"; the rest are under More.
+to four tabs for that bar under "Bottom bar when upright"; the rest are under More. A small landscape screen, such
+as a 5.5in kiosk at 960x480, pair as Compact too: it gets a slimmer menu and top bar by itself. Choose just the
+sections it needs (Energy and Security, say) and set its screensaver to Never if the kiosk app has its own.
+
+To open a screen on one section, add `?section=` to its address, e.g. `http://<ha-host>:8091/display?section=energy`.
+A kiosk app's button or Home Assistant action can open that address to jump straight to Energy or Security.
 
 Below the screens, "In the Home Assistant app" sets the same choices per style for Moonlight opened from Home
 Assistant's sidebar or phone app. Paired screens follow those until they're given choices of their own.

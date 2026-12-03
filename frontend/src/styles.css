@@ -1852,3 +1852,24 @@ label.btn.disabled { opacity: 0.6; pointer-events: none; }
 .ss-cd { font-size: 1.3rem; font-weight: 600; padding: 0.5rem 1rem; border-radius: 1rem; background: rgba(0, 0, 0, 0.3); text-shadow: 0 0.1rem 1rem rgba(0, 0, 0, 0.35); }
 .ss-cd span { font-size: 1.5rem; margin-right: 0.2rem; }
 .layout-phone .ss-cds, .layout-compact.portrait .ss-cds { align-items: flex-start; }
+
+/* Small landscape compact screen (a 5.5in kiosk at 960x480): the `short` class comes from the app's own box (useShape
+   in App). A slim rail of up to seven tabs and More, a one-line top bar, and sections that fit 480px without scrolling
+   the page. Type stays the compact size: it's read from across the desk. */
+.layout-compact.short .rail { width: 4.4rem; padding: 0.35rem 0.25rem; gap: 0.1rem; justify-content: center; }
+.layout-compact.short .rail-logo { display: none; }
+.layout-compact.short .rail-item { padding: 0.32rem 0.1rem 0.28rem; gap: 0.1rem; font-size: 0.66rem; }
+.layout-compact.short .rail-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layout-compact.short .topbar { padding: 0.35rem 0.9rem 0.1rem; gap: 0.7rem; align-items: center; }
+.layout-compact.short .tb-time { font-size: 1.45rem; }
+.layout-compact.short .tb-date { font-size: 0.9rem; white-space: nowrap; }
+.layout-compact.short .tb-wx { font-size: 1rem; }
+.layout-compact.short .toolbar { padding: 0.15rem 0.9rem 0.4rem; }
+.layout-compact.short .toolbar-title { font-size: 1.1rem; }
+.layout-compact.short .today-view, .layout-compact.short .cal-body, .layout-compact.short .chore-cols,
+.layout-compact.short .reward-cols, .layout-compact.short .meal-grid, .layout-compact.short .lists-body,
+.layout-compact.short .recipe-box, .layout-compact.short .settings-body { padding: 0 0.7rem 0.7rem; }
+.layout-compact.short .today-view { gap: 0.55rem; }
+.layout-compact.short .panel { padding: 0.6rem 0.75rem; }
+.layout-compact.short .fab { width: 3rem; height: 3rem; right: 0.7rem; bottom: 0.7rem; }
+.layout-compact.short .ss-time { font-size: 3.6rem; }

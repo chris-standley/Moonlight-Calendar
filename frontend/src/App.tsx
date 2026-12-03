@@ -61,21 +61,28 @@ function useTheme(theme: Theme | undefined) {
   }, [theme]);
 }
 
-/** A compact screen mounted upright (taller than wide) gets its own arrangement of every section. It follows the
- * screen's own box rather than the window, so the preview can show it too, and it changes live when the screen turns. */
-function usePortrait(root: RefObject<HTMLDivElement | null>, layout: Layout) {
-  const [portrait, setPortrait] = useState(false);
+/** A compact screen mounted upright (taller than wide) gets its own arrangement of every section, and a small landscape
+ * screen (a 5.5in kiosk at 960x480) a slimmer one: `short`. Both follow the screen's own box rather than the window,
+ * so the preview can show them too, and they change live when the screen turns. */
+export const SHORT_MAX = 540;
+function useShape(root: RefObject<HTMLDivElement | null>, layout: Layout) {
+  const [shape, setShape] = useState<"portrait" | "short" | null>(null);
   useLayoutEffect(() => {
     const el = root.current;
-    if (layout !== "compact" || !el) { setPortrait(false); return; }
-    const check = () => setPortrait(el.offsetHeight > el.offsetWidth);
+    if (layout !== "compact" || !el) { setShape(null); return; }
+    const check = () => setShape(el.offsetHeight > el.offsetWidth ? "portrait" : el.offsetHeight < SHORT_MAX ? "short" : null);
     check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
   }, [root, layout]);
-  return portrait;
+  return shape;
 }
+
+/** `?section=energy` on the screen's address opens that section first (a kiosk button can open Moonlight on Energy). */
+const ASKED = (() => { try { return new URLSearchParams(location.search).get("section"); } catch { return null; } })();
+/** Rail items that fit down a short screen before the rest go under More. */
+const SHORT_RAIL = 8;
 
 const IDLE_MS = { large: 5 * 60_000, compact: 3 * 60_000, phone: 0 };
 
@@ -97,7 +104,8 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
   const [saver, setSaver] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const nursery = useNurseryFeed(api);
-  const portrait = usePortrait(root, layout);
+  const shape = useShape(root, layout);
+  const portrait = shape === "portrait", short = shape === "short";
 
   useEffect(() => {
     const load = () => {
@@ -165,14 +173,20 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
   const nav = NAV.filter((n) => n.key === "settings" || (n.key === "music" ? !!speaker : setup.sections.includes(n.key as Section)));
   // Stood upright, a compact screen's menu is a bottom bar: the chosen tabs (else the first four), the rest under More.
   const picked = nav.filter((n) => chosen.bar?.includes(n.key));
-  const bar = !portrait || nav.length <= BAR_MAX + 1 ? nav : picked.length ? picked.slice(0, BAR_MAX) : nav.slice(0, BAR_MAX);
+  // A short screen's rail holds seven; the chosen tabs come first there too.
+  const fits = portrait ? BAR_MAX : short ? SHORT_RAIL - 1 : Infinity;
+  const bar = nav.length <= fits + 1 ? nav : picked.length ? picked.slice(0, fits) : nav.slice(0, fits);
   const more = nav.filter((n) => !bar.includes(n));
   const [moreOpen, setMoreOpen] = useState(false);
   // Open on the chosen start section once settings arrive, and leave a section that was just hidden.
   const opened = useRef(false);
   useEffect(() => {
     if (!settings || screen === undefined) return;
-    if (!opened.current) { opened.current = true; setTab(setup.start); return; }
+    if (!opened.current) {
+      opened.current = true;
+      setTab(ASKED && nav.some((n) => n.key === ASKED) ? ASKED as Tab : setup.start);
+      return;
+    }
     setTab((t) => (t === "settings" || (t === "music" && speaker) || setup.sections.includes(t as Section) ? t : setup.start));
   }, [settings, screen, setup.start, setup.sections, speaker]);
   // A new install has nobody yet: still show every view (they point to Settings > Family).
@@ -211,22 +225,22 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
   }, [layout, tab]);
 
   return (
-    <AppProvider value={{ api, layout, portrait, screen: screen ?? null, people, settings, personById, askPin, toast, celebrate, go }}>
-      <div className={`app layout-${layout}` + (portrait ? " portrait" : "") + (EMBEDDED ? " embedded" : "")} ref={root}>
+    <AppProvider value={{ api, layout, portrait, short, screen: screen ?? null, people, settings, personById, askPin, toast, celebrate, go }}>
+      <div className={`app layout-${layout}` + (shape ? " " + shape : "") + (EMBEDDED ? " embedded" : "")} ref={root}>
        <MediaProvider api={api} layout={layout}>
        <VoiceProvider api={api} layout={layout}>
         <nav className="rail">
           <div className="rail-logo"><Logo size={layout === "large" ? 44 : 34} /></div>
           {bar.map((n) => (
             <button key={n.key} className={"rail-item" + (tab === n.key ? " on" : "")} onClick={() => setTab(n.key)}>
-              <n.icon size={layout === "large" ? 30 : layout === "phone" ? 21 : 24} />
+              <n.icon size={layout === "large" ? 30 : layout === "phone" || short ? 21 : 24} />
               {n.key === "nursery" && nursery.unread > 0 && tab !== "nursery" && <i className="rail-dot" aria-label="New" />}
               <span>{n.label}</span>
             </button>
           ))}
           {more.length > 0 && (
             <button className={"rail-item" + (more.some((n) => n.key === tab) ? " on" : "")} onClick={() => setMoreOpen(true)}>
-              <IconMore size={24} />
+              <IconMore size={short ? 21 : 24} />
               {more.some((n) => n.key === "nursery") && nursery.unread > 0 && tab !== "nursery" && <i className="rail-dot" aria-label="New" />}
               <span>More</span>
             </button>
@@ -250,7 +264,7 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
           {/* A compact screen's Today has its own Now playing card; everywhere else a small pill in the top bar. */}
           {/* Energy on a wall screen fills the screen and carries its own clock. */}
           {!(tab === "energy" && layout !== "phone") &&
-            <TopBar familyName={settings?.family_name ?? ""} music={!(layout === "compact" && tab === "today") && tab !== "music"}
+            <TopBar familyName={settings?.family_name ?? ""} music={!(layout === "compact" && tab === "today") && tab !== "music" && !short}
               nursery={setup.sections.includes("nursery") ? null : nursery} />}
           {ready && <SyncBanner onOpen={() => setTab("settings")} />}
           <div className={"content" + (lift > 0 ? " lifted" : "")} ref={content} style={lift ? { marginTop: -lift } : undefined}>
@@ -288,15 +302,15 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
 function TopBar({ familyName, music, nursery }: { familyName: string; music: boolean; nursery: NurseryFeed | null }) {
   const now = useNow(10_000);
   const [wx, setWx] = useState<{ temp: number; condition: string } | null>(null);
-  const { api, settings, portrait } = useApp();
+  const { api, settings, portrait, short } = useApp();
   useEffect(() => { api.weather().then((w) => setWx(w.current)); }, [api, settings?.weather_entity, settings?.temp_unit]);
   const time = clockTime(now);
   return (
     <header className="topbar">
       <div className="tb-time">{time}</div>
-      <div className="tb-date">{portrait ? `${fmtDow(today())} ${fmtDayMonth(today())}` : fmtFull(today())}</div>
-      {wx && <div className="tb-wx"><WeatherIcon condition={wx.condition} size={34} /> {wx.temp}°</div>}
-      <CountdownChips />
+      <div className="tb-date">{portrait || short ? `${fmtDow(today())} ${fmtDayMonth(today())}` : fmtFull(today())}</div>
+      {wx && <div className="tb-wx"><WeatherIcon condition={wx.condition} size={short ? 26 : 34} /> {wx.temp}°</div>}
+      {!short && <CountdownChips />}
       {music && <NowPlayingPill />}
       {nursery && <NurseryButton feed={nursery} />}
       <VoiceButton />

@@ -8,6 +8,8 @@ interface Ctx {
   layout: Layout;
   /** A compact screen standing upright (see usePortrait in App). */
   portrait: boolean;
+  /** A small landscape compact screen, under 540px tall (see useShape in App). */
+  short: boolean;
   /** The paired screen this is, with its name and setup (null in the Home Assistant app or the demo). */
   screen: Display | null;
   people: Person[];

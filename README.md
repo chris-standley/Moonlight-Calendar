@@ -57,6 +57,11 @@ addresses still work.
   Mounted upright (1200x1920, 600x960 CSS px) it switches to a portrait arrangement of every section by itself: the
   `portrait` class on `.app` follows the app's own box, so the demo preview's "Compact portrait" frame shows it too.
   Upright, the menu is a bottom bar: up to four tabs chosen per screen (setup `bar`, else the first four) and More.
+  Under 540 CSS px tall and landscape (a 5.5in kiosk at 960x480) it gets the `short` class instead: a slim rail of up
+  to seven tabs and More (the `bar` picks first), a one-line top bar without countdowns or the music pill. The
+  preview's "Compact 5.5in" frame shows it. Before pairing, a window at least 900x400 is guessed compact, not phone.
+- Any screen: `/display?section=energy` (or `security`, `today`, ...) opens on that section if the screen has it, so a
+  kiosk button can open Moonlight straight on Energy.
 - Phone: a phone browser, or the HA sidebar and companion app via ingress.
 - iPhone, iPad and Apple TV: the native apps in [`apple/`](apple/README.md) find Moonlight on the network and pair with a code like the other screens.
 - Kiosks need an emoji font for chore icons: `sudo apt install fonts-noto-color-emoji` on Raspberry Pi OS.
