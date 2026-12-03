@@ -200,12 +200,12 @@ def until(ws, kind):
 
 def test_settings_defaults_and_validation(client):
     s = client.get("/api/settings").json()["voice"]
-    assert s == {"pipeline": "", "wake": {"large": False, "compact": False, "phone": False}, "replies": "screen",
+    assert s == {"pipeline": "", "wake": {"large": False, "compact": False, "small": False, "phone": False}, "replies": "screen",
                  "mic": voice.DEFAULT["mic"]}
     r = client.patch("/api/settings", json={"pin": PIN, "voice": {"wake": {"large": True}, "replies": "speaker",
                                                                   "pipeline": "p2"}})
     assert r.status_code == 200
-    assert r.json()["voice"] == {"pipeline": "p2", "wake": {"large": True, "compact": False, "phone": False},
+    assert r.json()["voice"] == {"pipeline": "p2", "wake": {"large": True, "compact": False, "small": False, "phone": False},
                                  "replies": "speaker", "mic": voice.DEFAULT["mic"]}
     r = client.patch("/api/settings", json={"pin": PIN, "voice": {"mic": {"echo": False, "gain_max_db": 30}}})
     assert r.json()["voice"]["mic"] == {**voice.DEFAULT["mic"], "echo": False, "gain_max_db": 30}

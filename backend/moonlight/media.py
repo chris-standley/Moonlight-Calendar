@@ -82,7 +82,7 @@ def default_entity() -> str:
 
 def players_setting(c) -> dict[str, str]:
     saved = db.get_setting(c, "media_players", {}) or {}
-    out = {"large": "", "compact": default_entity(), "phone": ""}
+    out = {"large": "", "compact": default_entity(), "small": "", "phone": ""}
     for k, v in saved.items():
         if k in out and isinstance(v, str) and (v == "" or ENTITY_RE.match(v)):
             out[k] = v

@@ -305,7 +305,7 @@ def test_players_list(client):
 
 def test_settings_per_layout(client, fake):
     s = client.get("/api/settings").json()
-    assert s["media_players"] == {"large": "", "compact": KITCHEN, "phone": ""}
+    assert s["media_players"] == {"large": "", "compact": KITCHEN, "small": "", "phone": ""}
     r = client.patch("/api/settings", json={"pin": PIN, "media_players": {"hallway": LOUNGE}})
     assert r.status_code == 200 and r.json()["media_players"]["large"] == LOUNGE
     assert client.get("/api/media/now-playing?layout=hallway").json()["entity"] == LOUNGE

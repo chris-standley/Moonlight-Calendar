@@ -6,7 +6,7 @@ import contextlib
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 
-from .. import db, home_security, media, security
+from .. import auth, db, home_security, media, security
 from ..common import bad, body_dict, require_pin
 
 router = APIRouter(prefix="/api/security")
@@ -78,6 +78,46 @@ def _camera(entity: str, svc: home_security.SecurityService) -> dict:
     if cam is None:
         raise HTTPException(status_code=404, detail="No such camera")
     return {**cam, "eff": eff}
+
+
+@router.get("/viewers")
+async def viewers():
+    """For Settings > Screens: kiosk apps' own camera viewers in Home Assistant (Kiosk Satellite's
+    select.<kiosk>_camera_view), each with its views."""
+    svc = _svc()
+    try:
+        states = await svc.all_states()
+    except media.MediaError as e:
+        raise _fail(e)
+    return [{"entity_id": s["entity_id"], "name": home_security._name(s, s["entity_id"]),
+             "options": [o for o in (s.get("attributes") or {}).get("options") or [] if isinstance(o, str)]}
+            for s in states if isinstance(s, dict) and str(s.get("entity_id", "")).startswith("select.")
+            and str(s["entity_id"]).endswith("camera_view")]
+
+
+@router.post("/cameras/{entity}/viewer")
+async def open_in_viewer(entity: str, request: Request):
+    """Show a camera (or `all`) in this screen's kiosk camera viewer (its setup's `camera_viewer`): picks the view named
+    like the camera, else the all-cameras view. 409 when this screen has no viewer set."""
+    me = auth.current(request)["display"]
+    viewer = str(media.setup_of(me).get("camera_viewer") or "") if me else ""
+    if not viewer:
+        raise HTTPException(status_code=409, detail="This screen has no camera viewer set (Settings > Screens)")
+    svc = _svc()
+    if svc.found is None:
+        await svc.config()
+    name = None if entity == "all" else _camera(entity, svc)["name"]
+    try:
+        st = (await svc.states_for([viewer])).get(viewer)
+        if st is None:
+            raise HTTPException(status_code=404, detail=f"{viewer} isn't in Home Assistant")
+        option = home_security.viewer_option((st.get("attributes") or {}).get("options") or [], name)
+        if option is None:
+            raise HTTPException(status_code=409, detail="The camera viewer has no camera views set up")
+        await svc.call_service("select", "select_option", {"entity_id": viewer, "option": option})
+    except media.MediaError as e:
+        raise _fail(e)
+    return {"viewer": viewer, "view": option}
 
 
 def _width(width: int | None) -> int | None:

@@ -47,6 +47,8 @@ def ha_states():
         st("binary_sensor.driveway_person_detected", "off", friendly_name="Driveway Person detected"),
         st("binary_sensor.front_door_person_detected", "off", friendly_name="Front Doorbell Person detected"),
         st("light.kitchen", "on", friendly_name="Kitchen"),
+        st("select.office_echo_show_5_camera_view", "Closed", friendly_name="Echo Show 5 Camera view",
+           options=["Closed", "Overview", "Front door", "Driveway"]),
     ]
 
 
@@ -87,6 +89,11 @@ class FakeHA:
         if path.startswith("/core/api/states/"):
             got = self.states.get(path.rsplit("/", 1)[1])
             return httpx.Response(200, json=got) if got else httpx.Response(404)
+        if path == "/core/api/services/select/select_option":
+            data = json.loads(request.content)
+            self.selected = getattr(self, "selected", []) + [data]
+            self.states[data["entity_id"]]["state"] = data["option"]
+            return httpx.Response(200, json=[])
         if path.startswith("/core/api/services/alarm_control_panel/"):
             return self.alarm(path.rsplit("/", 1)[1], json.loads(request.content))
         if path.startswith("/core/api/hls/"):
@@ -315,7 +322,7 @@ def test_no_home_assistant(tmp_path, monkeypatch):
 def test_options_and_settings(client, fake):
     o = client.get("/api/security/options").json()
     assert o["alarm_entity"] == "alarm_control_panel.alarm" and o["sensor_count"] == 4
-    assert o["popup"] == {"large": True, "compact": True, "phone": False, "tv": False}
+    assert o["popup"] == {"large": True, "compact": True, "small": True, "phone": False, "tv": False}
     assert {p["entity_id"] for p in o["person_sensors"]} == {"binary_sensor.driveway_person_detected",
                                                              "binary_sensor.front_door_person_detected"}
     r = client.patch("/api/settings", json={"pin": PIN, "security": {
@@ -323,7 +330,7 @@ def test_options_and_settings(client, fake):
         "cameras": {"camera.driveway": {"show": False}, "camera.printer": {"show": True, "person": ""},
                     "camera.front_doorbell": {"person": "binary_sensor.driveway_person_detected"}}}})
     assert r.status_code == 200, r.text
-    assert r.json()["security"]["popup"] == {"large": True, "compact": False, "phone": False, "tv": True}
+    assert r.json()["security"]["popup"] == {"large": True, "compact": False, "small": True, "phone": False, "tv": True}
     s = client.get("/api/security").json()
     assert s["alarm"] is None and s["sensors"] and [c["entity_id"] for c in s["cameras"]] == ["camera.front_doorbell", "camera.printer"]
     fake.states["binary_sensor.driveway_person_detected"]["state"] = "on"
@@ -561,3 +568,33 @@ def test_arm_away_and_open_door(client, fake, quick_confirm):
     assert r.status_code == 200 and r.json()["state"] == "arming"
     assert fake.alarm_calls[-1] == ("alarm_arm_away", {"entity_id": "alarm_control_panel.alarm"})
     assert client.post("/api/security/alarm", json={"action": "panic"}).status_code == 400
+
+
+# ---------------------------------------------------------------- a kiosk's own camera viewer
+
+def test_viewer_option_picks_the_view_named_like_the_camera():
+    views = ["Closed", "Overview", "Front door", "Driveway"]
+    assert home_security.viewer_option(views, "Driveway") == "Driveway"
+    assert home_security.viewer_option(views, "Front Doorbell") == "Front door"  # a shared word
+    assert home_security.viewer_option(views, "Garden") == "Overview"           # no match: all cameras
+    assert home_security.viewer_option(views, None) == "Overview"
+    assert home_security.viewer_option(["Closed", "Back garden"], "Driveway") == "Back garden"
+    assert home_security.viewer_option(["Closed"], "Driveway") is None
+
+
+def test_camera_opens_in_the_screens_kiosk_viewer(client, fake, monkeypatch):
+    from moonlight import auth
+    assert client.get("/api/security/viewers").json() == [
+        {"entity_id": "select.office_echo_show_5_camera_view", "name": "Echo Show 5 Camera view",
+         "options": ["Closed", "Overview", "Front door", "Driveway"]}]
+    client.get("/api/security")
+    # No screen (or a screen without a viewer): nothing to open it in.
+    assert client.post("/api/security/cameras/camera.driveway/viewer").status_code == 409
+    screen = {"id": "ds_1", "setup": json.dumps({"camera_viewer": "select.office_echo_show_5_camera_view"})}
+    monkeypatch.setattr(auth, "current", lambda request: {"via": "display", "display": screen, "user": None})
+    r = client.post("/api/security/cameras/camera.driveway/viewer")
+    assert r.status_code == 200 and r.json()["view"] == "Driveway"
+    assert fake.selected[-1] == {"entity_id": "select.office_echo_show_5_camera_view", "option": "Driveway"}
+    assert client.post("/api/security/cameras/all/viewer").json()["view"] == "Overview"
+    # Only cameras the household shows.
+    assert client.post("/api/security/cameras/camera.printer/viewer").status_code == 404

@@ -182,7 +182,7 @@ async def callback(request: Request, state: str = "", code: str = "", error: str
         return _page("Moonlight couldn't finish signing in with Home Assistant. Try again.", 502)
 
     who = (user.get("name") or "Home Assistant user").strip()[:30]
-    device = entry["name"] or {"phone": "phone", "compact": "screen", "large": "screen"}[entry["layout"]]
+    device = entry["name"] or {"phone": "phone"}.get(entry["layout"], "screen")
     # The app is a person's own device, not a screen (see displays.py).
     token, d = create_display(f"{who}'s {device}", APP if entry["app"] else entry["layout"])
     log.info("%s signed in with Home Assistant as %s", d["name"], user.get("id"))

@@ -57,9 +57,17 @@ addresses still work.
   Mounted upright (1200x1920, 600x960 CSS px) it switches to a portrait arrangement of every section by itself: the
   `portrait` class on `.app` follows the app's own box, so the demo preview's "Compact portrait" frame shows it too.
   Upright, the menu is a bottom bar: up to four tabs chosen per screen (setup `bar`, else the first four) and More.
-  Under 540 CSS px tall and landscape (a 5.5in kiosk at 960x480) it gets the `short` class instead: a slim rail of up
-  to seven tabs and More (the `bar` picks first), a one-line top bar without countdowns or the music pill. The
-  preview's "Compact 5.5in" frame shows it. Before pairing, a window at least 900x400 is guessed compact, not phone.
+  Under 540 CSS px tall and landscape it gets the `short` class instead: a slim rail of up to seven tabs and More (the
+  `bar` picks first), a one-line top bar without countdowns or the music pill.
+- Small: a 5.5in landscape kiosk such as an Echo Show 5 (960x480 CSS px, root font 14px). Laid out as a compact screen
+  that is always `short`, plus the `small` class: Today in two columns (the shopping list keeps its own section),
+  recipe filters on one sideways line, camera tiles as stills refreshed every 8 s rather than video. It starts with
+  fewer sections and no top bar; the time and day then sit at the top of the menu. The preview's "Small 5.5in" frame
+  shows it. Before pairing, a landscape window at least 900x400 but under 560 tall is guessed small, not phone.
+- Any screen: Settings › Screens can turn its top bar off (setup `top_bar`), put its menu on the right (`menu_right`,
+  landscape only, for a panel whose left edge is faded), and on a kiosk with its own camera viewer
+  in Home Assistant (Kiosk Satellite's `select.<kiosk>_camera_view`) open its cameras there (setup `camera_viewer`):
+  Security in its menu then opens the viewer's overview straight away instead of Moonlight's Security section.
 - Any screen: `/display?section=energy` (or `security`, `today`, ...) opens on that section if the screen has it, so a
   kiosk button can open Moonlight straight on Energy.
 - Phone: a phone browser, or the HA sidebar and companion app via ingress.

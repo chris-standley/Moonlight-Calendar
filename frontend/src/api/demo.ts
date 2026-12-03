@@ -440,7 +440,7 @@ export function demoApi(): Api {
   };
 
   // Wall screens have a (pretend) Music Assistant kitchen speaker; phones have none until set in Settings.
-  const mediaPlayers = () => ({ large: "media_player.kitchen", compact: "media_player.kitchen", phone: "", ...st.settings.media_players });
+  const mediaPlayers = () => ({ large: "media_player.kitchen", compact: "media_player.kitchen", small: "", phone: "", ...st.settings.media_players });
   const settingsOut = (): Settings => {
     const { pin, ...rest } = st.settings;
     return { weather_entity: "", holidays: holidayRegion, ...rest, screens: { ...DEFAULT_SCREENS, ...rest.screens }, media_players: mediaPlayers(), voice: rest.voice ?? DEFAULT_VOICE, pin_set: !!pin };
@@ -467,13 +467,13 @@ export function demoApi(): Api {
       }
       Object.assign(st.settings, rest);
       if (media_players) {
-        if (Object.entries(media_players).some(([k, v]) => !["large", "compact", "phone"].includes(k) || (v !== "" && !/^media_player\.[a-z0-9_]+$/.test(v ?? ""))))
+        if (Object.entries(media_players).some(([k, v]) => !["large", "compact", "small", "phone"].includes(k) || (v !== "" && !/^media_player\.[a-z0-9_]+$/.test(v ?? ""))))
           throw new ApiError(400, "media_players must map large/compact/phone to a media_player entity id or empty");
         st.settings.media_players = { ...st.settings.media_players, ...media_players };
       }
       if (security) {
         const cur = st.settings.security ?? {};
-        const next: SecuritySettings = { ...cur, cameras: { ...cur.cameras }, popup: { large: true, compact: true, phone: false, tv: false, ...cur.popup, ...security.popup } };
+        const next: SecuritySettings = { ...cur, cameras: { ...cur.cameras }, popup: { large: true, compact: true, small: true, phone: false, tv: false, ...cur.popup, ...security.popup } };
         if (security.alarm_entity === null) delete next.alarm_entity;
         else if (security.alarm_entity !== undefined) next.alarm_entity = security.alarm_entity;
         for (const [k, v] of Object.entries(security.cameras ?? {})) {

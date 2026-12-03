@@ -91,7 +91,7 @@ def _screens(c) -> list[dict]:
 def resolve_targets(c, value: Any) -> tuple[list[str] | None, list[str]]:
     """`screens` -> (display ids, or None for every device; the names as given, for showing).
 
-    Each entry is "all", a screen's name or id (any case), or a style: large, compact, phone, or app (the iPhone and
+    Each entry is "all", a screen's name or id (any case), or a style: large, compact, small, phone, or app (the iPhone and
     iPad apps). A style means every device of that style paired at the time."""
     if value is None or value == "":
         return None, [ALL]
@@ -114,7 +114,7 @@ def resolve_targets(c, value: Any) -> tuple[list[str] | None, list[str]]:
         hits = [d for d in screens if d["id"] == ref or d["name"].strip().lower() == low]
         if not hits:
             names = ", ".join(sorted({d["name"] for d in screens})) or "none paired yet"
-            raise bad(f"No screen called {ref!r}. Screens: {names}; or use all, large, compact, phone or app")
+            raise bad(f"No screen called {ref!r}. Screens: {names}; or use all, large, compact, small, phone or app")
         ids += [d["id"] for d in hits]
     return list(dict.fromkeys(ids)), value
 

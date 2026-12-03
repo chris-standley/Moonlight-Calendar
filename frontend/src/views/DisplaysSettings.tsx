@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  ApiError, BAR_MAX, BarTab, DEFAULT_IDLE, DEFAULT_SCREENS, Display, DisplaySetup, ImmichAlbum, ImmichConfig, ImmichMode, Layout, MediaPlayerOption, SECTIONS, STYLE_LABEL,
+  ApiError, BAR_MAX, BarTab, CameraViewer, DEFAULT_IDLE, DEFAULT_SCREENS, Display, DisplaySetup, ImmichAlbum, ImmichConfig, ImmichMode, Layout, MediaPlayerOption, SECTIONS, STYLE_LABEL,
   Section, Settings,
 } from "../api/types";
 import { useApp, useData, useNow } from "../state";
@@ -21,7 +21,8 @@ export function ago(isoTime: string | null, now: Date): string {
 
 const STYLES: { layout: Layout; note: string }[] = [
   { layout: "large", note: "Big wall screen" },
-  { layout: "compact", note: "Small touch screen" },
+  { layout: "compact", note: "10in touch screen" },
+  { layout: "small", note: "5.5in kiosk, like an Echo Show 5" },
   { layout: "phone", note: "Held in the hand" },
 ];
 const SECTION_LABEL: Record<Section, string> = {
@@ -33,6 +34,7 @@ const MENU_ORDER: BarTab[] = [...SECTIONS.slice(0, 7), "music", ...SECTIONS.slic
 const SPEAKER_WHERE: Record<Layout, string> = {
   compact: "A Music section, a card on Today, and controls on the screensaver",
   large: "A Music section, a small player in the top bar, and controls on the screensaver",
+  small: "A Music section and controls on the screensaver",
   phone: "A Music section and a small player in the top bar",
 };
 const IDLE_OPTS = [0, 1, 3, 5, 10, 30].map((v) => ({ value: String(v), label: v === 0 ? "Never" : `${v} min` }));
@@ -191,6 +193,14 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
   const [speaker, setSpeaker] = useState(initial.speaker);
   const [idle, setIdle] = useState(initial.idle_minutes);
   const [bar, setBar] = useState<BarTab[] | null>(initial.bar?.length ? initial.bar : null);
+  const initialTop = initial.top_bar ?? DEFAULT_SCREENS[initialLayout].top_bar ?? true;
+  const [topBar, setTopBar] = useState(initialTop);
+  const [menuRight, setMenuRight] = useState(!!initial.menu_right);
+  const [viewer, setViewer] = useState(initial.camera_viewer ?? "");
+  const [viewers, setViewers] = useState<CameraViewer[] | null>(null);
+  useEffect(() => {
+    if (display) api.cameraViewers().then(setViewers).catch(() => setViewers([]));
+  }, [api, display]);
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
   const shown = SECTIONS.filter((x) => sections.includes(x));
@@ -198,9 +208,11 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
   // The bottom bar (compact screens stood upright): the chosen tabs, else the menu's first four.
   const menu = MENU_ORDER.filter((x) => x === "settings" || (x === "music" ? !!speaker : shown.includes(x)));
   const inBar = bar ? menu.filter((x) => bar.includes(x)) : menu.slice(0, BAR_MAX);
-  const setup: DisplaySetup = { sections: shown, start: opensOn, speaker, idle_minutes: idle, bar: bar && inBar };
+  const setup: DisplaySetup = { sections: shown, start: opensOn, speaker, idle_minutes: idle, bar: bar && inBar, top_bar: topBar,
+    menu_right: menuRight, ...(display ? { camera_viewer: viewer } : {}) };
   const changed = JSON.stringify(setup) !== JSON.stringify({ sections: initial.sections, start: initial.start, speaker: initial.speaker,
-    idle_minutes: initial.idle_minutes, bar: initial.bar?.length ? menu.filter((x) => initial.bar!.includes(x)) : null });
+    idle_minutes: initial.idle_minutes, bar: initial.bar?.length ? menu.filter((x) => initial.bar!.includes(x)) : null, top_bar: initialTop,
+    menu_right: !!initial.menu_right, ...(display ? { camera_viewer: initial.camera_viewer ?? "" } : {}) });
   const title = display ? display.name : `${STYLE_LABEL[initialLayout]} screens`;
   function toggleBar(x: BarTab) {
     if (inBar.includes(x)) { const next = inBar.filter((y) => y !== x); setBar(next.length ? next : null); }
@@ -224,7 +236,7 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
         });
       } else {
         await api.updateSettings({
-          pin, screens: { [layout]: { sections: shown, start: opensOn, bar: bar && inBar } },
+          pin, screens: { [layout]: { sections: shown, start: opensOn, bar: bar && inBar, top_bar: topBar, menu_right: menuRight } },
           media_players: { [layout]: speaker }, idle_minutes: { [layout]: idle },
         });
       }
@@ -262,7 +274,8 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
           <label className="field-label">Style</label>
           <Segmented value={layout} options={STYLE_OPTS} onChange={(v) => setLayout(v as Layout)} />
           <p className="muted connect-note">
-            {layout === "large" ? "For a big wall screen: a week at a glance." : layout === "compact" ? "For a small touch screen, like a 10in kitchen display." : "For a phone held in the hand."}
+            {layout === "large" ? "For a big wall screen: a week at a glance." : layout === "compact" ? "For a touch screen, like a 10in kitchen display."
+              : layout === "small" ? "For a 5.5in kiosk like an Echo Show 5: slimmer menu and sections, no top bar to start with." : "For a phone held in the hand."}
             {layout !== display.layout && " The screen switches as soon as you save."}
           </p>
           {display.own_setup
@@ -292,6 +305,30 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
           <div className="chip-row">
             {menu.map((x) => (
               <button key={x} type="button" className={"chip-btn" + (inBar.includes(x) ? " on" : "")} aria-pressed={inBar.includes(x)} onClick={() => toggleBar(x)}>{TAB_LABEL[x]}</button>
+            ))}
+          </div>
+        </>)}
+        <div className="set-row"><span>Top bar <em className="muted">clock, date and weather</em></span>
+          <button className={"toggle" + (topBar ? " on" : "")} aria-pressed={topBar} aria-label="Show the top bar"
+            onClick={() => setTopBar(!topBar)}><span /></button>
+        </div>
+        {layout !== "phone" && (
+          <div className="set-row"><span>Menu on the right <em className="muted">for a screen whose left edge is hard to see</em></span>
+            <button className={"toggle" + (menuRight ? " on" : "")} aria-pressed={menuRight} aria-label="Menu on the right"
+              onClick={() => setMenuRight(!menuRight)}><span /></button>
+          </div>
+        )}
+        {display && viewers && viewers.length > 0 && (<>
+          <label className="field-label">Open cameras in</label>
+          <p className="muted connect-note">A kiosk app with its own camera viewer (like Kiosk Satellite) can show the cameras itself, with smoother video: Security in the menu then opens its camera overview straight away.</p>
+          <div className="player-list">
+            <button type="button" className={"player-row" + (viewer === "" ? " on" : "")} onClick={() => setViewer("")}>
+              <span className="player-main"><b>Moonlight</b><span>Live video in Security</span></span>
+            </button>
+            {viewers.map((v) => (
+              <button type="button" key={v.entity_id} className={"player-row" + (viewer === v.entity_id ? " on" : "")} onClick={() => setViewer(v.entity_id)}>
+                <span className="player-main"><b>{v.name}</b><span>{v.options.filter((o) => o.toLowerCase() !== "closed").join(", ") || v.entity_id}</span></span>
+              </button>
             ))}
           </div>
         </>)}
@@ -371,9 +408,9 @@ const IN_HOME_ASSISTANT = (() => { try { return window.self !== window.top; } ca
 
 /** Make the device Moonlight is open on (inside Home Assistant) a screen: a name and style, then it reloads as that screen. */
 function ClaimSheet({ onClose }: { onClose: () => void }) {
-  const { api, askPin, toast } = useApp();
+  const { api, askPin, toast, style } = useApp();
   const [name, setName] = useState("");
-  const [layout, setLayout] = useState<Layout>("compact");
+  const [layout, setLayout] = useState<Layout>(style === "phone" ? "compact" : style);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function submit() {

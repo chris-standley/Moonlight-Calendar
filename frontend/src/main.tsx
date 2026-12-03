@@ -17,6 +17,7 @@ document.head.appendChild(font);
 export const SCREENS: Record<Layout, { w: number; h: number; font: number; label: string; detail: string }> = {
   large: { w: 2560, h: 1440, font: 20, label: "Large 27in", detail: "iiyama 2560×1440" },
   compact: { w: 960, h: 600, font: 15, label: "Compact 10.1in", detail: "Touch Display 2, 1920×1200 at 2× zoom" },
+  small: { w: 960, h: 480, font: 14, label: "Small 5.5in", detail: "Small landscape kiosk, 960×480" },
   phone: { w: 390, h: 844, font: 15, label: "iPhone", detail: "HA Companion panel" },
 };
 
@@ -24,7 +25,7 @@ function setRootFont(layout: Layout) {
   document.documentElement.style.fontSize = `${SCREENS[layout].font}px`;
 }
 
-const STYLE = /(large|compact|phone|hallway|kitchen)/;
+const STYLE = /(large|compact|small|phone|hallway|kitchen)/;
 const OLD: Record<string, Layout> = { hallway: "large", kitchen: "compact" };
 const asLayout = (s: string) => OLD[s] ?? (s as Layout);
 
@@ -33,10 +34,11 @@ export function guessLayout(): Layout {
   const m = location.pathname.match(/\/display\/(\w+)/)?.[1].match(STYLE) ?? location.hash.match(STYLE);
   if (m) return asLayout(m[1]);
   // The short side, so a compact screen stood upright isn't taken for a phone; a small landscape kiosk
-  // (a 5.5in 960x480 screen) is a short compact screen, not a phone.
+  // (a 5.5in 960x480 screen) is the small style, not a phone.
   const short = Math.min(window.innerWidth, window.innerHeight);
   if (window.innerWidth >= 1800) return "large";
-  return short >= 560 || (window.innerWidth >= 900 && short >= 400) ? "compact" : "phone";
+  if (short >= 560) return "compact";
+  return window.innerWidth >= 900 && short >= 400 ? "small" : "phone";
 }
 
 /** Live: served by the add-on (also under HA ingress, so API calls stay relative to the app's base path). */
@@ -69,8 +71,7 @@ const FRAMES = [
   { key: "compact", layout: "compact" as Layout, ...SCREENS.compact },
   { key: "compact-portrait", layout: "compact" as Layout, ...SCREENS.compact, w: SCREENS.compact.h, h: SCREENS.compact.w,
     label: "Compact portrait", detail: "Touch Display 2 upright, 1200×1920 at 2× zoom" },
-  { key: "compact-short", layout: "compact" as Layout, ...SCREENS.compact, h: 480,
-    label: "Compact 5.5in", detail: "Small landscape kiosk, 960×480" },
+  { key: "small", layout: "small" as Layout, ...SCREENS.small },
   { key: "phone", layout: "phone" as Layout, ...SCREENS.phone },
 ];
 

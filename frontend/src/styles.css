@@ -1873,3 +1873,36 @@ label.btn.disabled { opacity: 0.6; pointer-events: none; }
 .layout-compact.short .panel { padding: 0.6rem 0.75rem; }
 .layout-compact.short .fab { width: 3rem; height: 3rem; right: 0.7rem; bottom: 0.7rem; }
 .layout-compact.short .ss-time { font-size: 3.6rem; }
+
+/* ---- without the top bar (Settings › Screens › Top bar): the time and day at the top of the menu */
+.no-topbar .rail-clock { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; margin-bottom: 0.4rem; line-height: 1.1; }
+.rail-clock b { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rail-clock span { font-size: 0.7rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.rail-clock .tb-voice { margin-top: 0.3rem; width: 2.3rem; height: 2.3rem; min-width: 0; padding: 0; }
+.no-topbar .content { padding-top: 0.5rem; }
+.layout-phone.no-topbar .rail-clock { display: none; }
+
+/* A grid of cards that clip their pictures: rows keep their cards' height rather than squeezing into the box. */
+.recipe-grid { grid-auto-rows: max-content; }
+
+/* ---- small: a 5.5in landscape kiosk (960x480), laid out as a short compact screen with tighter sections */
+.layout-compact.small .rail { justify-content: flex-start; padding-top: 0.5rem; }
+.small .rail-item { padding: 0.28rem 0.1rem 0.24rem; }
+/* Today: what's coming up, meals and chores; the shopping list has its own section. */
+.small .today-view { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.small .today-right { display: none; }
+.small .today-view .panel { padding: 0.55rem 0.7rem; }
+/* Recipes: filters on one line that scrolls sideways. */
+.short .rbox-filters .chip-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.short .rbox-filters .chip-row > * { flex-shrink: 0; white-space: nowrap; }
+.small .recipe-grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.7rem; }
+.small .rcard-pic { aspect-ratio: 16 / 9; }
+.short .rbox-filters { gap: 0.4rem; }
+/* Security: the alarm and sensors take less room beside the cameras. */
+.small .sec-body { gap: 0.6rem; }
+.small .sec-alarm-main svg { width: 2rem; height: 2rem; }
+
+/* ---- menu on the right (Settings › Screens), for a screen whose left edge is hard to see; landscape only */
+.menu-right:not(.layout-phone):not(.portrait) { grid-template-columns: 1fr auto; }
+.menu-right:not(.layout-phone):not(.portrait) .rail { grid-column: 2; grid-row: 1; border-right: 0; border-left: 1px solid var(--line); }
+.menu-right:not(.layout-phone):not(.portrait) .main { grid-column: 1; grid-row: 1; position: relative; }

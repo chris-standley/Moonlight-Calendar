@@ -4,7 +4,7 @@ import { Api, Layout, Settings, VoiceEvent, VoiceSettings } from "./types";
 
 type Extras = Pick<Api, "voiceStatus" | "voice">;
 
-export const DEFAULT_VOICE: VoiceSettings = { pipeline: "", wake: { large: false, compact: false, phone: false }, replies: "screen" };
+export const DEFAULT_VOICE: VoiceSettings = { pipeline: "", wake: { large: false, compact: false, small: false, phone: false }, replies: "screen" };
 
 const ANSWERS: [RegExp, string][] = [
   [/dinner|tea|eat/i, "Tonight it's spaghetti bolognese."],

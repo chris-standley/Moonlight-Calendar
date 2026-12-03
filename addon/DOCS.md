@@ -47,6 +47,12 @@ Assistant's sidebar instead. It then follows "In the Home Assistant app" until y
 device, open Settings > Screens and tap "Make it a screen" next to This device. It gets a name, a style and its own
 sections like a paired screen, and keeps opening through Home Assistant.
 
+For a 5.5in kiosk like an Echo Show 5, pick the Small style: a slimmer menu, Today in two columns, and no top bar to
+start with (the time sits at the top of the menu; turn the top bar back on per screen under Top bar). On a Kiosk
+Satellite kiosk, "Open cameras in" hands the cameras to Kiosk Satellite's own camera viewer, whose video is smoother:
+Security in the menu then opens its camera overview straight away. (A camera tapped elsewhere in Moonlight opens the
+view named like it, else the overview.)
+
 Below the screens, "In the Home Assistant app" sets the same choices per style for Moonlight opened from Home
 Assistant's sidebar or phone app. Paired screens follow those until they're given choices of their own.
 

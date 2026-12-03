@@ -45,7 +45,7 @@ log = logging.getLogger("moonlight.voice")
 KEY = "voice"
 SAMPLE_RATE = 16000
 REPLIES = ("screen", "speaker", "none")
-DEFAULT = {"pipeline": "", "wake": {"large": False, "compact": False, "phone": False}, "replies": "screen",
+DEFAULT = {"pipeline": "", "wake": {"large": False, "compact": False, "small": False, "phone": False}, "replies": "screen",
            "mic": {"echo": True, "noise": False, "auto_gain": True, "target_db": -22, "gain_max_db": 18}}
 # How screens capture their microphone (the browser's processing, and the screen's own gain towards target_db):
 # tablets' microphones differ, and this is what to change when a wake word won't wake.
@@ -103,7 +103,7 @@ def apply_settings(c, body: dict) -> bool:
             out["pipeline"] = v.strip()
         elif k == "wake":
             if not isinstance(v, dict) or any(x not in DEFAULT["wake"] or not isinstance(y, bool) for x, y in v.items()):
-                raise bad("voice.wake must map large/compact/phone to true or false")
+                raise bad("voice.wake must map large/compact/small/phone to true or false")
             out["wake"].update(v)
         elif k == "mic":
             if not isinstance(v, dict) or not all(_mic_ok(x, y) for x, y in v.items()):
