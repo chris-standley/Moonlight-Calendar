@@ -32,9 +32,11 @@ const asLayout = (s: string) => OLD[s] ?? (s as Layout);
 export function guessLayout(): Layout {
   const m = location.pathname.match(/\/display\/(\w+)/)?.[1].match(STYLE) ?? location.hash.match(STYLE);
   if (m) return asLayout(m[1]);
-  // The short side, so a compact screen stood upright isn't taken for a phone.
+  // The short side, so a compact screen stood upright isn't taken for a phone; a small landscape kiosk
+  // (a 5.5in 960x480 screen) is a short compact screen, not a phone.
   const short = Math.min(window.innerWidth, window.innerHeight);
-  return window.innerWidth >= 1800 ? "large" : short >= 560 ? "compact" : "phone";
+  if (window.innerWidth >= 1800) return "large";
+  return short >= 560 || (window.innerWidth >= 900 && short >= 400) ? "compact" : "phone";
 }
 
 /** Live: served by the add-on (also under HA ingress, so API calls stay relative to the app's base path). */
@@ -67,6 +69,8 @@ const FRAMES = [
   { key: "compact", layout: "compact" as Layout, ...SCREENS.compact },
   { key: "compact-portrait", layout: "compact" as Layout, ...SCREENS.compact, w: SCREENS.compact.h, h: SCREENS.compact.w,
     label: "Compact portrait", detail: "Touch Display 2 upright, 1200×1920 at 2× zoom" },
+  { key: "compact-short", layout: "compact" as Layout, ...SCREENS.compact, h: 480,
+    label: "Compact 5.5in", detail: "Small landscape kiosk, 960×480" },
   { key: "phone", layout: "phone" as Layout, ...SCREENS.phone },
 ];
 
