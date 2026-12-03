@@ -170,6 +170,27 @@ async def approve(body: dict = Body(...)):
     return display_out(d)
 
 
+@router.post("/displays/this")
+async def claim_this_device(request: Request, body: dict = Body(...)):
+    """Make the device Moonlight is open on through Home Assistant (ingress) a screen of its own: `{pin, name?,
+    layout?}`. A kiosk whose start page can only be a Home Assistant page (Kiosk Satellite, say) gets its own name,
+    style and setup this way without the LAN pairing code. Returns the screen and its token (shown once); the browser
+    keeps the token and sends it with every request, which the auth middleware reads under ingress too."""
+    body = body_dict(body)
+    a = auth.current(request)
+    if a["via"] != "ingress":
+        raise HTTPException(status_code=403, detail="Only from Moonlight opened in Home Assistant; other screens pair with a code")
+    if a["display"]:
+        raise HTTPException(status_code=409, detail=f"This device is already the screen {a['display']['name']}")
+    with db.connect() as c:
+        require_pin(c, body.get("pin"))
+    layout = layout_name(body.get("layout") or "compact")
+    name = opt_str(body, "name").strip()[:60] or DEFAULT_NAMES.get(layout) or f"{layout.capitalize()} screen"
+    token, d = create_display(name, layout)
+    await hub.broadcast("displays")
+    return {"token": token, "display": display_out(d, d["id"])}
+
+
 @router.patch("/displays/{display_id}")
 async def update(display_id: str, request: Request, body: dict = Body(...)):
     """Change a paired screen: `{pin, name?, layout?, setup?}`. `setup` is `{start?, sections?, speaker?,

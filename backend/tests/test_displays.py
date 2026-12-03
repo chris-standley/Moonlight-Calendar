@@ -326,3 +326,30 @@ def test_bottom_bar_choice(app_on, ha):
     ha.patch("/api/settings", json={"pin": PIN, "screens": {"compact": {"bar": None}}})
     shown = {x["name"]: x for x in ha.get("/api/displays").json()}
     assert "bar" not in shown["Hall"]["setup"]
+
+
+def test_device_in_home_assistant_becomes_its_own_screen(app_on, ha):
+    """A kiosk that can only open Home Assistant pages (ingress) claims a screen of its own, with its own setup."""
+    assert lan(app_on).post("/api/displays/this", json={"pin": PIN}).status_code == 401
+    assert ha.post("/api/displays/this", json={"pin": "0000"}).status_code == 403
+    r = ha.post("/api/displays/this", json={"pin": PIN, "name": "Office Echo Show", "layout": "compact"})
+    assert r.status_code == 200, r.text
+    token, d = r.json()["token"], r.json()["display"]
+    assert (d["name"], d["layout"], d["current"]) == ("Office Echo Show", "compact", True)
+
+    # Under ingress the token says which screen this is; without it, it's just the Home Assistant app.
+    me = {"Authorization": f"Bearer {token}"}
+    st = ha.get("/api/auth/status", headers=me).json()
+    assert st["via"] == "ingress" and st["display"]["id"] == d["id"]
+    other_phone = TestClient(app_on, client=(INGRESS_IP, 40001), headers=INGRESS)
+    assert other_phone.get("/api/auth/status").json()["display"] is None
+    assert ha.post("/api/displays/this", json={"pin": PIN}, headers=me).status_code == 409
+
+    # Its own sections; another compact screen keeps following the style.
+    _, kitchen = pair(ha, lan(app_on), name="Kitchen", layout="compact")
+    r = ha.patch(f"/api/displays/{d['id']}", json={"pin": PIN, "setup": {"sections": ["energy", "security"], "start": "energy",
+                                                                            "idle_minutes": 0}})
+    assert r.status_code == 200, r.text
+    assert ha.get("/api/auth/status", headers=me).json()["display"]["setup"]["sections"] == ["security", "energy"]
+    shown = {x["name"]: x for x in ha.get("/api/displays").json()}
+    assert shown["Kitchen"]["own_setup"] is False and "today" in shown["Kitchen"]["setup"]["sections"]

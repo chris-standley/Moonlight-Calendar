@@ -1,5 +1,5 @@
 import { AlertsNow, Api, ApiError, CalEvent, Cookbook, Display, EventDraft, EventIn, MediaBrowse, MediaItem, MediaQueue, NowPlaying, NurseryUpdate, Occurrence, SecurityAlert, SecurityOverview, Recipe, RecipeBatch, ScreensaverPhotos, HiddenPhoto, Topic, UploadedImage } from "./types";
-import { authStatus, getToken, notifyUnpaired } from "./pairing";
+import { authStatus, getToken, notifyUnpaired, setToken } from "./pairing";
 
 const PING_MS = 25_000;
 const ALL_TOPICS: Topic[] = ["people", "events", "chores", "points", "rewards", "lists", "meals", "recipes", "settings", "photos",
@@ -224,6 +224,11 @@ export function httpApi(base = ""): Api {
     revokeDisplay: async (id, pin) => { await req("DELETE", `/api/displays/${id}`, { pin }); },
     updateDisplay: (id, patch) => req("PATCH", `/api/displays/${id}`, patch),
     thisScreen: async () => (await get<{ display: Display | null }>("/api/auth/status")).display,
+    async claimThisDevice(name, layout, pin) {
+      const r = await req<{ token: string; display: Display }>("POST", "/api/displays/this", { name, layout, pin });
+      setToken(r.token);
+      return r.display;
+    },
     immich: () => get("/api/immich"),
     saveImmich: (c) => req("PUT", "/api/immich", c),
     disconnectImmich: async (pin) => { await req("DELETE", "/api/immich", { pin }); },
