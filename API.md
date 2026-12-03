@@ -671,8 +671,8 @@ it has choices of its own. The frontend takes the style from `GET /api/auth/stat
   pairing always stays `service` (the approver's `layout` is ignored), and a screen can't be approved as `service`.
 - `GET /api/displays` -> `[Display]` (not revoked)
 - `PATCH /api/displays/{id}` `{pin, name?, layout?, setup?}` -> Display. `setup` = `{start?, sections?, speaker?,
-  idle_minutes?, bar?, top_bar?, camera_viewer?}` merged into the screen's own setup (`top_bar` false hides the clock
-  and weather bar; `camera_viewer` a `select.*` id or `""`, see Security; `speaker` a `media_player.*` id or `""` for none; `bar` as in
+  idle_minutes?, bar?, top_bar?, menu_right?, camera_viewer?}` merged into the screen's own setup (`top_bar` false hides
+  the clock and weather bar; `menu_right` puts the menu down the right in landscape; `camera_viewer` a `select.*` id or `""`, see Security; `speaker` a `media_player.*` id or `""` for none; `bar` as in
   Settings `screens`, null = back to automatic; hiding the start
   section moves it to the first one left), or `null` to follow its style again. A `service` has no style or setup.
 - `DELETE /api/displays/{id}` `{pin}` -> `{ok: true}`; that token stops working on its next request.

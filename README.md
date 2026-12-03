@@ -64,7 +64,8 @@ addresses still work.
   recipe filters on one sideways line, camera tiles as stills refreshed every 8 s rather than video. It starts with
   fewer sections and no top bar; the time and day then sit at the top of the menu. The preview's "Small 5.5in" frame
   shows it. Before pairing, a landscape window at least 900x400 but under 560 tall is guessed small, not phone.
-- Any screen: Settings › Screens can turn its top bar off (setup `top_bar`), and on a kiosk with its own camera viewer
+- Any screen: Settings › Screens can turn its top bar off (setup `top_bar`), put its menu on the right (`menu_right`,
+  landscape only, for a panel whose left edge is faded), and on a kiosk with its own camera viewer
   in Home Assistant (Kiosk Satellite's `select.<kiosk>_camera_view`) open its cameras there (setup `camera_viewer`).
 - Any screen: `/display?section=energy` (or `security`, `today`, ...) opens on that section if the screen has it, so a
   kiosk button can open Moonlight straight on Energy.

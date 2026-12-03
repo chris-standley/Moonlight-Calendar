@@ -233,7 +233,7 @@ export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout
 
   return (
     <AppProvider value={{ api, layout, style, small, portrait, short, screen: screen ?? null, people, settings, personById, askPin, toast, celebrate, go }}>
-      <div className={`app layout-${layout}` + (small ? " small" : "") + (shape ? " " + shape : "") + (topBar ? "" : " no-topbar") + (EMBEDDED ? " embedded" : "")} ref={root}>
+      <div className={`app layout-${layout}` + (small ? " small" : "") + (shape ? " " + shape : "") + (topBar ? "" : " no-topbar") + (chosen.menu_right ? " menu-right" : "") + (EMBEDDED ? " embedded" : "")} ref={root}>
        <MediaProvider api={api} layout={style}>
        <VoiceProvider api={api} layout={style}>
         <nav className="rail">

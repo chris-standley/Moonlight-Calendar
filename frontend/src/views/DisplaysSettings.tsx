@@ -195,6 +195,7 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
   const [bar, setBar] = useState<BarTab[] | null>(initial.bar?.length ? initial.bar : null);
   const initialTop = initial.top_bar ?? DEFAULT_SCREENS[initialLayout].top_bar ?? true;
   const [topBar, setTopBar] = useState(initialTop);
+  const [menuRight, setMenuRight] = useState(!!initial.menu_right);
   const [viewer, setViewer] = useState(initial.camera_viewer ?? "");
   const [viewers, setViewers] = useState<CameraViewer[] | null>(null);
   useEffect(() => {
@@ -208,10 +209,10 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
   const menu = MENU_ORDER.filter((x) => x === "settings" || (x === "music" ? !!speaker : shown.includes(x)));
   const inBar = bar ? menu.filter((x) => bar.includes(x)) : menu.slice(0, BAR_MAX);
   const setup: DisplaySetup = { sections: shown, start: opensOn, speaker, idle_minutes: idle, bar: bar && inBar, top_bar: topBar,
-    ...(display ? { camera_viewer: viewer } : {}) };
+    menu_right: menuRight, ...(display ? { camera_viewer: viewer } : {}) };
   const changed = JSON.stringify(setup) !== JSON.stringify({ sections: initial.sections, start: initial.start, speaker: initial.speaker,
     idle_minutes: initial.idle_minutes, bar: initial.bar?.length ? menu.filter((x) => initial.bar!.includes(x)) : null, top_bar: initialTop,
-    ...(display ? { camera_viewer: initial.camera_viewer ?? "" } : {}) });
+    menu_right: !!initial.menu_right, ...(display ? { camera_viewer: initial.camera_viewer ?? "" } : {}) });
   const title = display ? display.name : `${STYLE_LABEL[initialLayout]} screens`;
   function toggleBar(x: BarTab) {
     if (inBar.includes(x)) { const next = inBar.filter((y) => y !== x); setBar(next.length ? next : null); }
@@ -235,7 +236,7 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
         });
       } else {
         await api.updateSettings({
-          pin, screens: { [layout]: { sections: shown, start: opensOn, bar: bar && inBar, top_bar: topBar } },
+          pin, screens: { [layout]: { sections: shown, start: opensOn, bar: bar && inBar, top_bar: topBar, menu_right: menuRight } },
           media_players: { [layout]: speaker }, idle_minutes: { [layout]: idle },
         });
       }
@@ -311,6 +312,12 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
           <button className={"toggle" + (topBar ? " on" : "")} aria-pressed={topBar} aria-label="Show the top bar"
             onClick={() => setTopBar(!topBar)}><span /></button>
         </div>
+        {layout !== "phone" && (
+          <div className="set-row"><span>Menu on the right <em className="muted">for a screen whose left edge is hard to see</em></span>
+            <button className={"toggle" + (menuRight ? " on" : "")} aria-pressed={menuRight} aria-label="Menu on the right"
+              onClick={() => setMenuRight(!menuRight)}><span /></button>
+          </div>
+        )}
         {display && viewers && viewers.length > 0 && (<>
           <label className="field-label">Open cameras in</label>
           <p className="muted connect-note">A kiosk app with its own camera viewer (like Kiosk Satellite) can show the cameras itself: tapping one opens its view there, named like the camera, else the overview.</p>
