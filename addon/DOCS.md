@@ -42,6 +42,11 @@ sections it needs (Energy and Security, say) and set its screensaver to Never if
 To open a screen on one section, add `?section=` to its address, e.g. `http://<ha-host>:8091/display?section=energy`.
 A kiosk app's button or Home Assistant action can open that address to jump straight to Energy or Security.
 
+A kiosk whose start page has to be a Home Assistant page (Kiosk Satellite, for one) can open Moonlight from Home
+Assistant's sidebar instead. It then follows "In the Home Assistant app" until you make it a screen of its own: on that
+device, open Settings > Screens and tap "Make it a screen" next to This device. It gets a name, a style and its own
+sections like a paired screen, and keeps opening through Home Assistant.
+
 Below the screens, "In the Home Assistant app" sets the same choices per style for Moonlight opened from Home
 Assistant's sidebar or phone app. Paired screens follow those until they're given choices of their own.
 

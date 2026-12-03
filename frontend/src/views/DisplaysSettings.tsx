@@ -70,6 +70,10 @@ export function ScreensPanel() {
     `Opens on ${SECTION_LABEL[s.start]} · ${s.sections.length} section${s.sections.length === 1 ? "" : "s"} · `
     + `${s.speaker ? speakerName(s.speaker) : "No speaker"} · ${s.idle_minutes ? `Screensaver after ${s.idle_minutes} min` : "No screensaver"}`;
   const devices = (screens ?? []).filter((d) => d.layout !== "service" && d.layout !== "app");
+  // Opened inside Home Assistant on a device that isn't a screen yet: it can become one (a kiosk whose start page has to
+  // be a Home Assistant page, such as Kiosk Satellite on an Echo Show), with its own name and setup.
+  const [claiming, setClaiming] = useState(false);
+  const canClaim = IN_HOME_ASSISTANT && screens !== undefined && !(screens ?? []).some((d) => d.current);
   const apps = (screens ?? []).filter((d) => d.layout === "app");
   const services = (screens ?? []).filter((d) => d.layout === "service");
 
@@ -101,6 +105,16 @@ export function ScreensPanel() {
           );
         })}
         {screens && devices.length === 0 && <div className="screen-note muted">No screens paired yet.</div>}
+        {canClaim && (
+          <div className="screen-row">
+            <span className="screen-ico compact" aria-hidden />
+            <div className="screen-main">
+              <b>This device</b>
+              <span>Opened in Home Assistant, so it follows the settings below. Make it a screen to give it its own.</span>
+            </div>
+            <button className="btn ghost small" onClick={() => setClaiming(true)}>Make it a screen</button>
+          </div>
+        )}
       </div>
       <h3 className="screens-sub">Phones and tablets</h3>
       <div className="screen-list">
@@ -157,6 +171,7 @@ export function ScreensPanel() {
         )}
       </div>
       {pairing && <PairSheet onClose={() => setPairing(false)} />}
+      {claiming && <ClaimSheet onClose={() => setClaiming(false)} />}
       {editing && <SetupSheet display={editing.display} layout={editing.layout}
         players={players} playersError={playersError} onClose={() => setEditing(null)} />}
     </section>
@@ -345,6 +360,48 @@ function PairSheet({ onClose }: { onClose: () => void }) {
         </div>
         <div className="field-label">Style (screens only)</div>
         <Segmented value={layout} onChange={setLayout} options={[{ value: "auto", label: "By its size" }, ...STYLE_OPTS]} />
+        {error && <div className="form-error">{error}</div>}
+      </div>
+    </Sheet>
+  );
+}
+
+/** In Home Assistant's frame (ingress), where a device has no pairing of its own until it's made a screen. */
+const IN_HOME_ASSISTANT = (() => { try { return window.self !== window.top; } catch { return true; } })();
+
+/** Make the device Moonlight is open on (inside Home Assistant) a screen: a name and style, then it reloads as that screen. */
+function ClaimSheet({ onClose }: { onClose: () => void }) {
+  const { api, askPin, toast } = useApp();
+  const [name, setName] = useState("");
+  const [layout, setLayout] = useState<Layout>("compact");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (busy) return;
+    const pin = await askPin("Make this device a screen");
+    if (!pin) return;
+    setBusy(true);
+    try {
+      const d = await api.claimThisDevice(name.trim(), layout, pin);
+      toast(`This device is now ${d.name}`);
+      onClose();
+      setTimeout(() => location.reload(), 800); // reopen as the screen, with its own setup
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Couldn't make this device a screen");
+    } finally { setBusy(false); }
+  }
+  return (
+    <Sheet title="Make this device a screen" onClose={onClose} footer={<>
+      <button className="btn ghost" onClick={onClose}>Cancel</button>
+      <button className="btn" disabled={busy} onClick={submit}>Make it a screen</button>
+    </>}>
+      <div className="form">
+        <p className="muted">It keeps opening through Home Assistant, but gets its own name, style and choice of sections
+          under Settings › Screens, like a paired screen.</p>
+        <div className="field-label">Name</div>
+        <input className="input" placeholder="e.g. Office" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
+        <div className="field-label">Style</div>
+        <Segmented value={layout} onChange={setLayout} options={STYLE_OPTS} />
         {error && <div className="form-error">{error}</div>}
       </div>
     </Sheet>

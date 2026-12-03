@@ -670,6 +670,8 @@ export interface Api {
   updateDisplay(id: string, patch: DisplayPatch): Promise<Display>;
   /** The paired screen this is (null in the Home Assistant app, a browser with auth off, or the demo). */
   thisScreen(): Promise<Display | null>;
+  /** Make the device Moonlight is open on in Home Assistant a screen of its own (it keeps the token). */
+  claimThisDevice(name: string, layout: Layout, pin: string): Promise<Display>;
   // Photo screensaver (Immich; see API.md "Photo screensaver")
   immich(): Promise<ImmichConfig>;
   saveImmich(c: ImmichIn): Promise<ImmichConfig>;

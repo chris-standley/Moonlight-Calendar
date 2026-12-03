@@ -657,6 +657,11 @@ it has choices of its own. The frontend takes the style from `GET /api/auth/stat
 - `GET /api/pair/{pair_id}` -> `{status: "pending", expires_in}` | `{status: "expired"}` |
   `{status: "approved", token, display}` (once only; also sets the cookie). The screen stores the token in localStorage and reloads.
 - `POST /api/displays/approve` `{code, name?, layout?, pin}` (authorised session) -> Display. 404 if no screen waits with that code.
+- `POST /api/displays/this` `{pin, name?, layout?}` (ingress only) -> `{token, display}`: makes the device Moonlight is
+  open on inside Home Assistant a screen (default style compact), for kiosks whose start page must be a Home Assistant
+  page. The browser keeps the token (localStorage, sent as Bearer; the cookie is set too) and the middleware reads it
+  under ingress as well, so `auth/status`, setup and alerts follow that screen. 403 outside ingress, 409 if this
+  device already is a screen. Settings > Screens shows "Make it a screen" for it.
   `layout` defaults to what the screen asked for; `name` to the suggested name, else "Large screen" and so on. A `service`
   pairing always stays `service` (the approver's `layout` is ignored), and a screen can't be approved as `service`.
 - `GET /api/displays` -> `[Display]` (not revoked)

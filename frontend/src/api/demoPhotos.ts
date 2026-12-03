@@ -3,7 +3,7 @@
 import { Api, ApiError, Display, DisplaySetup, HiddenPhoto, ImmichAlbum, ImmichConfig, ImmichMode, Layout, PhotoAlbum, SECTIONS, SlidePhoto, Topic } from "./types";
 import { addDays, isoDT, today } from "../dates";
 
-type Extras = Pick<Api, "displays" | "approveDisplay" | "revokeDisplay" | "updateDisplay" | "thisScreen" | "immich" | "saveImmich" | "disconnectImmich" |
+type Extras = Pick<Api, "displays" | "approveDisplay" | "claimThisDevice" | "revokeDisplay" | "updateDisplay" | "thisScreen" | "immich" | "saveImmich" | "disconnectImmich" |
   "testImmich" | "immichAlbums" | "screensaverPhotos" | "hidePhoto" | "hiddenPhotos" | "restorePhoto">;
 
 interface Look { name: string; sky: string[]; sun: string; sunY: number; hills: string[]; water?: boolean; stars?: boolean; w?: number; h?: number; ago: number; place?: string }
@@ -152,6 +152,14 @@ export function demoExtras(checkPin: (pin: string) => void, emit: (...t: Topic[]
       if (!/^\d{6}$/.test(code)) throw new ApiError(400, "Enter the 6-digit code shown on the screen");
       const l = layout ?? "compact";
       const d: Stored = { id: uid("ds"), name: name || (l === "phone" ? "Phone" : `${l[0].toUpperCase()}${l.slice(1)} screen`), layout: l, created_at: ago(0), last_seen: ago(0), revoked: false, current: false };
+      displays = [...displays, d];
+      emit("displays");
+      return out1(d);
+    },
+    async claimThisDevice(name, layout, pin) {
+      checkPin(pin);
+      if (displays.some((d) => d.current)) throw new ApiError(409, "This device is already a screen");
+      const d: Stored = { id: uid("ds"), name: name || `${layout[0].toUpperCase()}${layout.slice(1)} screen`, layout, created_at: ago(0), last_seen: ago(0), revoked: false, current: true };
       displays = [...displays, d];
       emit("displays");
       return out1(d);
