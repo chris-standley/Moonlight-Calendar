@@ -320,7 +320,7 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
         )}
         {display && viewers && viewers.length > 0 && (<>
           <label className="field-label">Open cameras in</label>
-          <p className="muted connect-note">A kiosk app with its own camera viewer (like Kiosk Satellite) can show the cameras itself: tapping one opens its view there, named like the camera, else the overview.</p>
+          <p className="muted connect-note">A kiosk app with its own camera viewer (like Kiosk Satellite) can show the cameras itself, with smoother video: Security in the menu then opens its camera overview straight away.</p>
           <div className="player-list">
             <button type="button" className={"player-row" + (viewer === "" ? " on" : "")} onClick={() => setViewer("")}>
               <span className="player-main"><b>Moonlight</b><span>Live video in Security</span></span>

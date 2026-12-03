@@ -66,7 +66,8 @@ addresses still work.
   shows it. Before pairing, a landscape window at least 900x400 but under 560 tall is guessed small, not phone.
 - Any screen: Settings › Screens can turn its top bar off (setup `top_bar`), put its menu on the right (`menu_right`,
   landscape only, for a panel whose left edge is faded), and on a kiosk with its own camera viewer
-  in Home Assistant (Kiosk Satellite's `select.<kiosk>_camera_view`) open its cameras there (setup `camera_viewer`).
+  in Home Assistant (Kiosk Satellite's `select.<kiosk>_camera_view`) open its cameras there (setup `camera_viewer`):
+  Security in its menu then opens the viewer's overview straight away instead of Moonlight's Security section.
 - Any screen: `/display?section=energy` (or `security`, `today`, ...) opens on that section if the screen has it, so a
   kiosk button can open Moonlight straight on Energy.
 - Phone: a phone browser, or the HA sidebar and companion app via ingress.

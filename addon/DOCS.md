@@ -49,8 +49,9 @@ sections like a paired screen, and keeps opening through Home Assistant.
 
 For a 5.5in kiosk like an Echo Show 5, pick the Small style: a slimmer menu, Today in two columns, and no top bar to
 start with (the time sits at the top of the menu; turn the top bar back on per screen under Top bar). On a Kiosk
-Satellite kiosk, "Open cameras in" sends a tapped camera to Kiosk Satellite's own camera viewer: set up its camera
-views in the Kiosk Satellite app, named like your cameras, and Moonlight picks the matching one (else the overview).
+Satellite kiosk, "Open cameras in" hands the cameras to Kiosk Satellite's own camera viewer, whose video is smoother:
+Security in the menu then opens its camera overview straight away. (A camera tapped elsewhere in Moonlight opens the
+view named like it, else the overview.)
 
 Below the screens, "In the Home Assistant app" sets the same choices per style for Moonlight opened from Home
 Assistant's sidebar or phone app. Paired screens follow those until they're given choices of their own.

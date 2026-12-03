@@ -1,5 +1,5 @@
 import { CSSProperties, ReactNode, RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Api, BAR_MAX, DEFAULT_SCREENS, Display, Person, Section, Settings, Theme } from "./api/types";
+import { Api, ApiError, BAR_MAX, DEFAULT_SCREENS, Display, Person, Section, Settings, Theme } from "./api/types";
 import { AppProvider, Layout, useApp, useNow } from "./state";
 import { clockTime, fmtDayMonth, fmtDow, fmtFull, today } from "./dates";
 import { PinPad, Sheet } from "./components/ui";
@@ -184,6 +184,16 @@ export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout
   const bar = nav.length <= fits + 1 ? nav : picked.length ? picked.slice(0, fits) : nav.slice(0, fits);
   const more = nav.filter((n) => !bar.includes(n));
   const topBar = chosen.top_bar !== false;
+  // A kiosk with its own camera viewer (Settings › Screens › Open cameras in): Security opens straight on its camera
+  // overview there (smoother video), not Moonlight's Security section.
+  const viewer = screen?.setup?.camera_viewer || "";
+  const pick = (t: Tab) => {
+    if (t === "security" && viewer) {
+      api.openInViewer("all").catch((e) => { toast(e instanceof ApiError ? e.message : "Couldn't open the cameras"); setTab(t); });
+      return;
+    }
+    setTab(t);
+  };
   const [moreOpen, setMoreOpen] = useState(false);
   // Open on the chosen start section once settings arrive, and leave a section that was just hidden.
   const opened = useRef(false);
@@ -240,7 +250,7 @@ export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout
           <div className="rail-logo"><Logo size={layout === "large" ? 44 : 34} /></div>
           {!topBar && <RailClock />}
           {bar.map((n) => (
-            <button key={n.key} className={"rail-item" + (tab === n.key ? " on" : "")} onClick={() => setTab(n.key)}>
+            <button key={n.key} className={"rail-item" + (tab === n.key ? " on" : "")} onClick={() => pick(n.key)}>
               <n.icon size={layout === "large" ? 30 : layout === "phone" || short ? 21 : 24} />
               {n.key === "nursery" && nursery.unread > 0 && tab !== "nursery" && <i className="rail-dot" aria-label="New" />}
               <span>{n.label}</span>
@@ -258,7 +268,7 @@ export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout
           <Sheet title="More" onClose={() => setMoreOpen(false)}>
             <div className="more-grid">
               {more.map((n) => (
-                <button key={n.key} className={"more-item" + (tab === n.key ? " on" : "")} onClick={() => { setTab(n.key); setMoreOpen(false); }}>
+                <button key={n.key} className={"more-item" + (tab === n.key ? " on" : "")} onClick={() => { pick(n.key); setMoreOpen(false); }}>
                   <n.icon size={30} />
                   {n.key === "nursery" && nursery.unread > 0 && tab !== "nursery" && <i className="rail-dot" aria-label="New" />}
                   <span>{n.label}</span>
