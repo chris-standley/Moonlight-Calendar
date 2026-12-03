@@ -35,7 +35,14 @@ function tone(a: AlarmState): string {
 }
 
 export function SecurityView() {
-  const { layout } = useApp();
+  const { api, layout, screen, toast } = useApp();
+  // A kiosk with its own camera viewer (Settings › Screens › Open cameras in) shows the cameras there instead.
+  const viewer = screen?.setup?.camera_viewer || "";
+  async function openCamera(c: SecurityCamera | null) {
+    if (!viewer) { if (c) setLive(c); return; }
+    try { await api.openInViewer(c ? c.entity_id : "all"); }
+    catch (e) { toast(e instanceof ApiError ? e.message : "Couldn't open the camera viewer"); if (c) setLive(c); }
+  }
   const [data] = useData((a) => a.security(), ["security", "security_alert", "settings"], []);
   const [live, setLive] = useState<SecurityCamera | null>(null);
   const now = useNow(30_000);
@@ -57,6 +64,7 @@ export function SecurityView() {
         <div className="toolbar-l"><h1 className="toolbar-title">Security</h1></div>
         <div className="toolbar-r">
           {!data.reachable && <span className="sec-offline">Can't reach Home Assistant</span>}
+          {viewer && data.cameras.length > 1 && <button className="btn ghost small" onClick={() => openCamera(null)}>All cameras</button>}
         </div>
       </div>
       <div className={"sec-body" + (layout === "phone" ? " stack" : "")}>
@@ -83,7 +91,7 @@ export function SecurityView() {
         </div>
         <div className="sec-cams">
           {data.cameras.length === 0 && <Empty>No cameras to show. Choose them in Settings › Security.</Empty>}
-          {data.cameras.map((c) => <CameraTile key={c.entity_id} cam={c} person={people.has(c.entity_id)} onOpen={() => setLive(c)} />)}
+          {data.cameras.map((c) => <CameraTile key={c.entity_id} cam={c} person={people.has(c.entity_id)} onOpen={() => openCamera(c)} />)}
         </div>
       </div>
       {live && <LiveCamera name={live.name} cam={live} onClose={() => setLive(null)} />}
@@ -190,16 +198,25 @@ function SensorRow({ s, now }: { s: SecuritySensor; now: Date }) {
 }
 
 function CameraTile({ cam, person, onOpen }: { cam: SecurityCamera; person: boolean; onOpen: () => void }) {
-  // Live, from the camera's lighter stream (several play at once); tap for it full size.
+  // Live, from the camera's lighter stream (several play at once); tap for it full size. A small kiosk (often an old
+  // tablet with little memory) shows a still that refreshes instead.
+  const { small } = useApp();
   return (
     <button className={"sec-cam" + (person ? " person" : "")} onClick={onOpen}>
       {cam.available
-        ? <CameraVideo cam={cam} width={960} light />
+        ? small ? <CameraStill cam={cam} width={480} /> : <CameraVideo cam={cam} width={960} light />
         : <span className="sec-cam-off"><IconCctv size={40} />Offline</span>}
       <span className="sec-cam-name">{cam.name}</span>
       {person && <span className="sec-cam-badge">Person</span>}
     </button>
   );
+}
+
+/** A camera's snapshot, fetched again every few seconds (lighter than video on a small kiosk). */
+function CameraStill({ cam, width }: { cam: SecurityCamera; width: number }) {
+  const [n, setN] = useState(0);
+  useEffect(() => { const t = setInterval(() => setN((x) => x + 1), 8_000); return () => clearInterval(t); }, []);
+  return <img className="cam-media cover" src={sized(cam.snapshot_url, width, `&n=${n}`)} alt="" />;
 }
 
 type CamUrls = { live_url: string; snapshot_url: string; video_url: string | null; video_hd_url: string | null };

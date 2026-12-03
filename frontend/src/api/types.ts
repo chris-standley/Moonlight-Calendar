@@ -91,12 +91,14 @@ export interface HolidayCountry { code: string; name: string; subdivs: { code: s
 export type Section = "today" | "calendar" | "chores" | "rewards" | "meals" | "recipes" | "lists" | "nursery" | "security" | "energy";
 export const SECTIONS: Section[] = ["today", "calendar", "chores", "rewards", "meals", "recipes", "lists", "nursery", "security", "energy"];
 /** `bar`: up to four tabs kept in the bottom bar of a compact screen stood upright, the rest under More (unset = the menu's first four). */
-export interface ScreenSetup { start: Section; sections: Section[]; bar?: BarTab[] | null }
+/** `top_bar`: false hides the clock and weather bar along the top (the small style starts without it). */
+export interface ScreenSetup { start: Section; sections: Section[]; bar?: BarTab[] | null; top_bar?: boolean }
 export type BarTab = Section | "music" | "settings";
 export const BAR_MAX = 4;
 export const DEFAULT_SCREENS: Record<Layout, ScreenSetup> = {
   large: { start: "calendar", sections: ["calendar", "chores", "rewards", "meals", "recipes", "lists", "nursery", "security", "energy"] },
   compact: { start: "today", sections: SECTIONS.filter((s) => s !== "nursery") },
+  small: { start: "today", sections: ["today", "calendar", "chores", "lists", "security", "energy"], top_bar: false },
   phone: { start: "today", sections: SECTIONS.filter((s) => s !== "nursery") },
 };
 
@@ -249,8 +251,8 @@ export interface Weather {
 
 export type Theme = "auto" | "light" | "dark";
 
-/** Screen style: a big wall screen, a small touch screen, a phone. */
-export type Layout = "large" | "compact" | "phone";
+/** Screen style: a big wall screen, a 10in touch screen, a 5.5in kiosk (960x480), a phone. */
+export type Layout = "large" | "compact" | "small" | "phone";
 /** Not screens: "service" = the Home Assistant integration, "app" = the iPhone and iPad app (a person's device). */
 export interface Display {
   id: string; name: string; layout: Layout | "service" | "app"; created_at: string; last_seen: string | null; revoked: boolean; current: boolean;
@@ -258,10 +260,15 @@ export interface Display {
   setup?: DisplaySetup; own_setup?: boolean;
 }
 /** A paired screen's setup: menu sections, the one it opens on, its speaker ("" = none), screensaver delay (0 = never). */
-export interface DisplaySetup { start: Section; sections: Section[]; speaker: string; idle_minutes: number; bar?: BarTab[] | null }
+/** `top_bar`: the clock and weather bar along the top. `camera_viewer`: a kiosk app's camera viewer in Home Assistant
+ *  (Kiosk Satellite's select.<kiosk>_camera_view): cameras open there instead of in Moonlight ("" = in Moonlight). */
+export interface DisplaySetup {
+  start: Section; sections: Section[]; speaker: string; idle_minutes: number; bar?: BarTab[] | null;
+  top_bar?: boolean; camera_viewer?: string;
+}
 export interface DisplayPatch { pin: string; name?: string; layout?: Layout; setup?: Partial<DisplaySetup> | null }
-export const DEFAULT_IDLE: Record<Layout, number> = { large: 5, compact: 3, phone: 0 };
-export const STYLE_LABEL: Record<Layout, string> = { large: "Large", compact: "Compact", phone: "Phone" };
+export const DEFAULT_IDLE: Record<Layout, number> = { large: 5, compact: 3, small: 3, phone: 0 };
+export const STYLE_LABEL: Record<Layout, string> = { large: "Large", compact: "Compact", small: "Small", phone: "Phone" };
 
 // Photo screensaver source: the family's Immich server. Moonlight keeps the API key (write-only) and proxies previews.
 export type ImmichStatus = "unconfigured" | "pending" | "ok" | "auth_failed" | "error";
@@ -351,6 +358,7 @@ export interface SecuritySensor {
 /** `snapshot_url` / `live_url` are ready for <img src> (live is MJPEG, about two pictures a second). `video_url` is
  * Home Assistant's HLS video of the camera (smooth; hls.js or Safari), null when the camera has none; `video_hd_url` is its full
  * resolution for large screens (the same as `video_url` when Home Assistant has no lighter channel). */
+export interface CameraViewer { entity_id: string; name: string; options: string[] }
 export interface SecurityCamera { entity_id: string; name: string; available: boolean; person: boolean; snapshot_url: string; live_url: string; video_url: string | null; video_hd_url: string | null }
 export interface SecurityAlert { camera: string; name: string; since: string | null; test: boolean; live_url: string; snapshot_url: string; video_url: string | null; video_hd_url: string | null }
 export interface SecurityOverview {
@@ -735,6 +743,10 @@ export interface Api {
   securityOptions(refresh?: boolean): Promise<SecurityOptions>;
   /** Pop a camera up on the screens for a few seconds, as if someone were there. */
   testSecurityAlert(camera: string, pin: string): Promise<void>;
+  /** Kiosk apps' own camera viewers in Home Assistant (Kiosk Satellite's select.<kiosk>_camera_view), for Settings › Screens. */
+  cameraViewers(): Promise<CameraViewer[]>;
+  /** Show a camera (or "all") in this screen's camera viewer: the view named like it, else the all-cameras one. */
+  openInViewer(camera: string): Promise<{ viewer: string; view: string }>;
   /** Arm or disarm the alarm; the code goes to Home Assistant as typed and isn't kept. 403 wrong code, 409 can't arm. */
   setAlarm(action: AlarmMode | "disarm", code?: string): Promise<{ ok: boolean; state: string }>;
   // Energy (see API.md "Energy")

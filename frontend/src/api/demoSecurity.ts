@@ -4,7 +4,7 @@ import {
   AlarmState, Api, ApiError, PopupTarget, SecurityAlert, SecurityCamera, SecurityOptions, SecurityOverview, SecuritySensor, SecuritySettings, Topic,
 } from "./types";
 
-type Extras = Pick<Api, "security" | "securityAlerts" | "securityOptions" | "testSecurityAlert" | "setAlarm">;
+type Extras = Pick<Api, "security" | "securityAlerts" | "securityOptions" | "testSecurityAlert" | "setAlarm" | "cameraViewers" | "openInViewer">;
 const ALARM_LABEL: Record<string, string> = {
   disarmed: "Disarmed", arming: "Arming", armed_away: "Armed away", armed_home: "Armed home", armed_night: "Armed night",
   armed_vacation: "Armed vacation",
@@ -84,7 +84,7 @@ export function demoSecurity(emit: (...t: Topic[]) => void, settings: () => Secu
         cameras: cams().map((c) => ({ entity_id: c.entity_id, name: c.name, show: c.show, person: c.personSensor, auto_person: settings()?.cameras?.[c.entity_id]?.person == null, default_person: c.person, available: true })),
         person_sensors: CAMS.map((c) => ({ entity_id: c.person, name: `${c.name} Person detected` })),
         sensors_source: "alarmo", sensor_count: SENSORS.length,
-        popup: { large: true, compact: true, phone: false, tv: false, ...settings()?.popup } as Record<PopupTarget, boolean>,
+        popup: { large: true, compact: true, small: true, phone: false, tv: false, ...settings()?.popup } as Record<PopupTarget, boolean>,
       };
     },
     async setAlarm(action, code) {
@@ -97,6 +97,13 @@ export function demoSecurity(emit: (...t: Topic[]) => void, settings: () => Secu
       }
       emit("security");
       return { ok: true, state: panel.state };
+    },
+    async cameraViewers() {
+      return [{ entity_id: "select.office_echo_show_5_camera_view", name: "Echo Show 5 Camera view", options: ["Closed", "Overview", "Front door", "Driveway"] }];
+    },
+    async openInViewer(camera) {
+      const cam = cams().find((c) => c.entity_id === camera);
+      return { viewer: "select.office_echo_show_5_camera_view", view: cam ? cam.name : "Overview" };
     },
     async testSecurityAlert(camera, pin) {
       checkPin(pin);

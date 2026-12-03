@@ -38,9 +38,9 @@ def apply_settings(c, body: dict) -> None:
         val = body["idle_minutes"]
         cur = dict(db.get_setting(c, "idle_minutes", db.DEFAULT_SETTINGS["idle_minutes"]))
         if isinstance(val, (int, float)) and not isinstance(val, bool):
-            val = {k: val for k in ("large", "compact")}  # one number: both wall screen styles
+            val = {k: val for k in ("large", "compact", "small")}  # one number: both wall screen styles
         if not isinstance(val, dict):
-            raise bad("idle_minutes must be a number or {large, compact, phone}")
+            raise bad("idle_minutes must be a number or {large, compact, small, phone}")
         for k, v in val.items():
             k = layout_name(k, "idle_minutes keys")
             v = as_int(v, f"idle_minutes.{k}")

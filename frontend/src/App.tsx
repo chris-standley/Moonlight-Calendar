@@ -63,14 +63,16 @@ function useTheme(theme: Theme | undefined) {
 
 /** A compact screen mounted upright (taller than wide) gets its own arrangement of every section, and a small landscape
  * screen (a 5.5in kiosk at 960x480) a slimmer one: `short`. Both follow the screen's own box rather than the window,
- * so the preview can show them too, and they change live when the screen turns. */
+ * so the preview can show them too, and they change live when the screen turns. The small style (a 5.5in kiosk) is a
+ * compact screen that is always `short` in landscape. */
 export const SHORT_MAX = 540;
 function useShape(root: RefObject<HTMLDivElement | null>, layout: Layout) {
   const [shape, setShape] = useState<"portrait" | "short" | null>(null);
   useLayoutEffect(() => {
     const el = root.current;
-    if (layout !== "compact" || !el) { setShape(null); return; }
-    const check = () => setShape(el.offsetHeight > el.offsetWidth ? "portrait" : el.offsetHeight < SHORT_MAX ? "short" : null);
+    if ((layout !== "compact" && layout !== "small") || !el) { setShape(null); return; }
+    const check = () => setShape(el.offsetHeight > el.offsetWidth ? "portrait"
+      : layout === "small" || el.offsetHeight < SHORT_MAX ? "short" : null);
     check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
@@ -84,7 +86,7 @@ const ASKED = (() => { try { return new URLSearchParams(location.search).get("se
 /** Rail items that fit down a short screen before the rest go under More. */
 const SHORT_RAIL = 8;
 
-const IDLE_MS = { large: 5 * 60_000, compact: 3 * 60_000, phone: 0 };
+const IDLE_MS = { large: 5 * 60_000, compact: 3 * 60_000, small: 3 * 60_000, phone: 0 };
 
 interface Burst { id: number; x: number; y: number; color: string }
 
@@ -92,8 +94,12 @@ interface Burst { id: number; x: number; y: number; color: string }
 const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
 
 /** `onLayout`: the paired screen was given another style in Settings > Screens (the live app re-renders in it). */
-export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLayout?: (l: Layout) => void }) {
-  const [tab, setTab] = useState<Tab>(DEFAULT_SCREENS[layout].start);
+export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout; onLayout?: (l: Layout) => void }) {
+  // The small style is laid out as a compact screen (with its own `small` tweaks): views see "compact", while settings
+  // that belong to a style (sections, speaker, screensaver delay, wake word) use the style itself.
+  const small = style === "small";
+  const layout: Layout = small ? "compact" : style;
+  const [tab, setTab] = useState<Tab>(DEFAULT_SCREENS[style].start);
   const [people, setPeople] = useState<Person[]>([]);
   const [peopleLoaded, setPeopleLoaded] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -104,7 +110,7 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
   const [saver, setSaver] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const nursery = useNurseryFeed(api);
-  const shape = useShape(root, layout);
+  const shape = useShape(root, style);
   const portrait = shape === "portrait", short = shape === "short";
 
   useEffect(() => {
@@ -122,15 +128,15 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
   }, [api]);
   useEffect(() => {
     const l = screen?.layout;
-    if (l && l !== "service" && l !== "app" && l !== layout) onLayout?.(l);
-  }, [screen?.layout, layout, onLayout]);
+    if (l && l !== "service" && l !== "app" && l !== style) onLayout?.(l);
+  }, [screen?.layout, style, onLayout]);
 
   useTheme(settings?.theme);
 
   // Idle -> photo screensaver (minutes per screen, else per style from settings; 0 = never).
-  const idleMin = screen?.setup?.idle_minutes ?? settings?.idle_minutes?.[layout];
+  const idleMin = screen?.setup?.idle_minutes ?? settings?.idle_minutes?.[style];
   useEffect(() => {
-    const ms = idleMin !== undefined ? idleMin * 60_000 : IDLE_MS[layout];
+    const ms = idleMin !== undefined ? idleMin * 60_000 : IDLE_MS[style];
     if (!ms) return;
     const start = () => setSaver(true);
     let t = setTimeout(start, ms);
@@ -138,7 +144,7 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
     const el = root.current!;
     el.addEventListener("pointerdown", reset);
     return () => { clearTimeout(t); el.removeEventListener("pointerdown", reset); };
-  }, [layout, idleMin]);
+  }, [style, idleMin]);
 
   const askPin = useCallback((why: string, opts?: { check?: boolean }) =>
     new Promise<string | null>((resolve) => setPinReq({ why, resolve, check: opts?.check ?? true })), []);
@@ -165,11 +171,11 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
   const personById = useCallback((id: string | null | undefined) => people.find((p) => p.id === id), [people]);
 
   // Sections chosen for this screen, else for its style (Settings > Screens); Settings itself is always there.
-  const chosen = screen?.setup ?? settings?.screens?.[layout] ?? DEFAULT_SCREENS[layout];
+  const chosen = screen?.setup ?? settings?.screens?.[style] ?? DEFAULT_SCREENS[style];
   // Nursery only once Tapestry is connected (Settings › Nursery).
   const setup = { ...chosen, sections: chosen.sections.filter((x) => x !== "nursery" || nursery.config?.configured) };
   // Music comes with a speaker: it's there whenever this screen has one (Settings > Screens > Set up > Speaker).
-  const speaker = screen?.setup?.speaker ?? settings?.media_players?.[layout] ?? "";
+  const speaker = screen?.setup?.speaker ?? settings?.media_players?.[style] ?? "";
   const nav = NAV.filter((n) => n.key === "settings" || (n.key === "music" ? !!speaker : setup.sections.includes(n.key as Section)));
   // Stood upright, a compact screen's menu is a bottom bar: the chosen tabs (else the first four), the rest under More.
   const picked = nav.filter((n) => chosen.bar?.includes(n.key));
@@ -177,6 +183,7 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
   const fits = portrait ? BAR_MAX : short ? SHORT_RAIL - 1 : Infinity;
   const bar = nav.length <= fits + 1 ? nav : picked.length ? picked.slice(0, fits) : nav.slice(0, fits);
   const more = nav.filter((n) => !bar.includes(n));
+  const topBar = chosen.top_bar !== false;
   const [moreOpen, setMoreOpen] = useState(false);
   // Open on the chosen start section once settings arrive, and leave a section that was just hidden.
   const opened = useRef(false);
@@ -225,12 +232,13 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
   }, [layout, tab]);
 
   return (
-    <AppProvider value={{ api, layout, portrait, short, screen: screen ?? null, people, settings, personById, askPin, toast, celebrate, go }}>
-      <div className={`app layout-${layout}` + (shape ? " " + shape : "") + (EMBEDDED ? " embedded" : "")} ref={root}>
-       <MediaProvider api={api} layout={layout}>
-       <VoiceProvider api={api} layout={layout}>
+    <AppProvider value={{ api, layout, style, small, portrait, short, screen: screen ?? null, people, settings, personById, askPin, toast, celebrate, go }}>
+      <div className={`app layout-${layout}` + (small ? " small" : "") + (shape ? " " + shape : "") + (topBar ? "" : " no-topbar") + (EMBEDDED ? " embedded" : "")} ref={root}>
+       <MediaProvider api={api} layout={style}>
+       <VoiceProvider api={api} layout={style}>
         <nav className="rail">
           <div className="rail-logo"><Logo size={layout === "large" ? 44 : 34} /></div>
+          {!topBar && <RailClock />}
           {bar.map((n) => (
             <button key={n.key} className={"rail-item" + (tab === n.key ? " on" : "")} onClick={() => setTab(n.key)}>
               <n.icon size={layout === "large" ? 30 : layout === "phone" || short ? 21 : 24} />
@@ -263,7 +271,8 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
         <main className="main">
           {/* A compact screen's Today has its own Now playing card; everywhere else a small pill in the top bar. */}
           {/* Energy on a wall screen fills the screen and carries its own clock. */}
-          {!(tab === "energy" && layout !== "phone") &&
+          {/* A screen can do without it (Settings › Screens › Top bar): the small style starts without. */}
+          {topBar && !(tab === "energy" && layout !== "phone") &&
             <TopBar familyName={settings?.family_name ?? ""} music={!(layout === "compact" && tab === "today") && tab !== "music" && !short}
               nursery={setup.sections.includes("nursery") ? null : nursery} />}
           {ready && <SyncBanner onOpen={() => setTab("settings")} />}
@@ -295,6 +304,18 @@ export function App({ api, layout, onLayout }: { api: Api; layout: Layout; onLay
        </MediaProvider>
       </div>
     </AppProvider>
+  );
+}
+
+/** Without the top bar, the time and day sit at the top of the menu instead. */
+function RailClock() {
+  const now = useNow(10_000);
+  return (
+    <div className="rail-clock">
+      <b>{clockTime(now).replace(/\s?[ap]m$/i, "")}</b>
+      <span>{fmtDow(today())} {fmtDayMonth(today()).split(" ")[0]}</span>
+      <VoiceButton />
+    </div>
   );
 }
 

@@ -458,6 +458,11 @@ offers is read again every 5 minutes (or with `refresh`). Screens only ever name
 - `GET /api/security/cameras/{entity}/hd/hls/master_playlist.m3u8` -> the same, always from the camera's own
   full-resolution stream: `video_hd_url` (equal to `video_url` when HA has no lighter channel). Large screens and the
   Apple TV play this one.
+- `GET /api/security/viewers` -> `[{entity_id, name, options}]`: kiosk apps' own camera viewers in Home Assistant, the
+  `select.*_camera_view` entities (Kiosk Satellite), for Settings > Screens.
+- `POST /api/security/cameras/{entity}/viewer` (`entity` a shown camera, or `all`) -> `{viewer, view}`: shows it in
+  this screen's `camera_viewer` by choosing that select's option named like the camera (same name, one inside the
+  other, or a shared word), else its all-cameras option ("Overview", "All", ...). 409 when the screen has none set.
 - `POST /api/security/alarm` `{action: "disarm"|"away"|"home"|"night"|"vacation", code?}` -> `{ok, state}`: calls
   `alarm_control_panel.alarm_disarm` / `alarm_arm_<mode>` with the code (never stored) and waits up to 4 s for the panel
   to change. A code is required to disarm (400 without). 403 when the code isn't accepted (Alarmo ignores a wrong
@@ -666,7 +671,8 @@ it has choices of its own. The frontend takes the style from `GET /api/auth/stat
   pairing always stays `service` (the approver's `layout` is ignored), and a screen can't be approved as `service`.
 - `GET /api/displays` -> `[Display]` (not revoked)
 - `PATCH /api/displays/{id}` `{pin, name?, layout?, setup?}` -> Display. `setup` = `{start?, sections?, speaker?,
-  idle_minutes?, bar?}` merged into the screen's own setup (`speaker` a `media_player.*` id or `""` for none; `bar` as in
+  idle_minutes?, bar?, top_bar?, camera_viewer?}` merged into the screen's own setup (`top_bar` false hides the clock
+  and weather bar; `camera_viewer` a `select.*` id or `""`, see Security; `speaker` a `media_player.*` id or `""` for none; `bar` as in
   Settings `screens`, null = back to automatic; hiding the start
   section moves it to the first one left), or `null` to follow its style again. A `service` has no style or setup.
 - `DELETE /api/displays/{id}` `{pin}` -> `{ok: true}`; that token stops working on its next request.

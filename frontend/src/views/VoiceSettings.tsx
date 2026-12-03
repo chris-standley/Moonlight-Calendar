@@ -4,7 +4,7 @@ import { useApp } from "../state";
 import { Segmented } from "../components/ui";
 import { MIC_PROBLEM, micProblem } from "../voice/mic";
 
-const STYLES: Layout[] = ["large", "compact", "phone"];
+const STYLES: Layout[] = ["large", "compact", "small", "phone"];
 const REPLIES: { value: VoiceReplies; label: string }[] = [
   { value: "screen", label: "This screen" }, { value: "speaker", label: "Its speaker" }, { value: "none", label: "Text only" },
 ];
@@ -34,7 +34,7 @@ export function VoicePanel() {
   }
   const pipeline = status?.pipelines.find((p) => p.id === status.pipeline);
   const preferred = status?.pipelines.find((p) => p.id === status.preferred);
-  const wake = status?.wake_by_layout ?? { large: false, compact: false, phone: false };
+  const wake = status?.wake_by_layout ?? { large: false, compact: false, small: false, phone: false };
   const mic = micProblem();
   const missing = pipeline && [!pipeline.stt && "speech-to-text (Whisper)", !pipeline.tts && "a voice (Piper)"].filter(Boolean);
   return (

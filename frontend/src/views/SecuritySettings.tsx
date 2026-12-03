@@ -3,7 +3,7 @@ import { ApiError, PopupTarget, SecurityOptions, SecuritySettingsPatch, STYLE_LA
 import { useApp } from "../state";
 import { Sheet } from "../components/ui";
 
-const TARGETS: PopupTarget[] = ["large", "compact", "phone", "tv"];
+const TARGETS: PopupTarget[] = ["large", "compact", "small", "phone", "tv"];
 const TARGET_LABEL: Record<PopupTarget, string> = { ...STYLE_LABEL, tv: "Apple TV" };
 
 /** Settings › Security: which alarm, which cameras (and their person sensors), and where people pop up. */
@@ -40,7 +40,7 @@ export function SecurityPanel() {
     );
   }
   const alarmName = !opts ? "…" : opts.alarm_entity ? (opts.panels.find((p) => p.entity_id === opts.alarm_entity)?.name ?? opts.alarm_entity) : "None";
-  const popup = opts?.popup ?? { large: true, compact: true, phone: false, tv: false };
+  const popup = opts?.popup ?? { large: true, compact: true, small: true, phone: false, tv: false };
   return (
     <section className="panel">
       <h2 className="panel-title">Security</h2>

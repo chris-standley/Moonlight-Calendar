@@ -113,7 +113,7 @@ def as_datetime(value: Any, key: str) -> str:
 
 
 # Screen styles: a big wall screen, a small touch screen, a phone. "hallway" and "kitchen" are their old names.
-LAYOUTS = ("large", "compact", "phone")
+LAYOUTS = ("large", "compact", "small", "phone")
 
 
 def layout_name(value: Any, key: str = "layout") -> str:

@@ -30,6 +30,9 @@ router = APIRouter(prefix="/api")
 
 def settings_out(c) -> dict:
     out = {k: db.get_setting(c, k, v) for k, v in db.default_settings().items()}
+    # A style added later (small, 0.9.34) starts from its defaults in installs that saved the others.
+    for k in ("screens", "idle_minutes"):
+        out[k] = {**db.DEFAULT_SETTINGS[k], **(out[k] if isinstance(out[k], dict) else {})}
     out["pin_set"] = bool(db.get_setting(c, "pin_hash"))
     out["media_players"] = media.players_setting(c)
     out["holidays"] = public_holidays.region(c)

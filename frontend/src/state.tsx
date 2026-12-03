@@ -1,11 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Api, Display, Person, Settings, Topic } from "./api/types";
 
-export type Layout = "large" | "compact" | "phone";
+export type Layout = "large" | "compact" | "small" | "phone";
 
 interface Ctx {
   api: Api;
+  /** How the screen is laid out: the small style is laid out as "compact" (see `small`). */
   layout: Layout;
+  /** The screen's style as chosen in Settings › Screens, "small" included. */
+  style: Layout;
+  /** A small 5.5in kiosk (960x480): compact, always `short`, with tighter sections. */
+  small: boolean;
   /** A compact screen standing upright (see usePortrait in App). */
   portrait: boolean;
   /** A small landscape compact screen, under 540px tall (see useShape in App). */

@@ -46,7 +46,7 @@ BINARY_RE = re.compile(r"^binary_sensor\.[a-z0-9_]+$")
 WATCH_RE = re.compile(r"^(alarm_control_panel|binary_sensor|sensor)\.[a-z0-9_]+$")
 # Where a camera that sees a person pops up: each screen style, and the Apple TV app on its own (off by default, as a
 # TV may already show cameras from HomeKit).
-DEFAULT_POPUP = {"large": True, "compact": True, "phone": False, "tv": False}
+DEFAULT_POPUP = {"large": True, "compact": True, "small": True, "phone": False, "tv": False}
 
 DISCOVERY_TTL = 300.0
 STATES_TTL = 2.0
@@ -153,7 +153,7 @@ def apply_settings(c, body: dict) -> bool:
     if "popup" in val:
         pop = val["popup"]
         if not isinstance(pop, dict) or any(k not in DEFAULT_POPUP or not isinstance(v, bool) for k, v in pop.items()):
-            raise bad("security.popup must map large/compact/phone/tv to true or false")
+            raise bad("security.popup must map large/compact/small/phone/tv to true or false")
         out["popup"] = {**popup_setting(c), **pop}
     db.set_setting(c, KEY, out)
     return True
@@ -275,6 +275,27 @@ def discover(states: list[dict], registry: list[dict] | None, alarmo: dict | Non
 
 def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+
+CLOSED_VIEWS = ("closed", "off", "none")
+
+
+def viewer_option(options: list[str], camera_name: str | None) -> str | None:
+    """Which of a kiosk's camera views shows this camera: the view named like it (either name inside the other, or
+    sharing a word), else the all-cameras view ("Overview", "All", ...), else the first open one. `camera_name` None
+    asks for the all-cameras view."""
+    views = [o for o in options if isinstance(o, str) and _norm(o) not in CLOSED_VIEWS]
+    if not views:
+        return None
+    overview = next((o for o in views if _norm(o) in ("overview", "all", "all cameras", "cameras", "grid")), None)
+    if camera_name:
+        want = _norm(camera_name)
+        for test in (lambda v: v == want, lambda v: v in want or want in v,
+                     lambda v: bool(set(v.split()) & (set(want.split()) - {"camera", "cam"}))):
+            hit = next((o for o in views if o != overview and _norm(o) and test(_norm(o))), None)
+            if hit:
+                return hit
+    return overview or views[0]
 
 
 def effective(found: dict, conf: dict) -> dict:

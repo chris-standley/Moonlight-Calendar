@@ -12,6 +12,7 @@ are listed apart from the screens so they can be revoked, and approving can't tu
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import threading
 import time
@@ -28,6 +29,8 @@ SECTIONS = ("today", "calendar", "chores", "rewards", "meals", "recipes", "lists
 # The bottom bar of a compact screen stood upright: up to four of its menu's tabs, the rest under More.
 BAR_TABS = (*SECTIONS, "music", "settings")
 BAR_MAX = 4
+# A kiosk app's own camera viewer, opened by choosing one of its views (Kiosk Satellite: select.<kiosk>_camera_view).
+CAMERA_VIEWER_RE = re.compile(r"^select\.[a-z0-9_]+$")
 SERVICE = "service"  # a non-screen client, e.g. the Home Assistant integration
 APP = "app"  # the iPhone and iPad app
 NOT_SCREENS = (SERVICE, APP)
@@ -49,7 +52,8 @@ def style_setup(c, layout: str) -> dict:
     idle = db.get_setting(c, "idle_minutes", db.DEFAULT_SETTINGS["idle_minutes"])
     s = {**db.DEFAULT_SETTINGS["screens"][layout], **(screens.get(layout) or {})}
     out = {"start": s["start"], "sections": list(s["sections"]), "speaker": media.players_setting(c)[layout],
-           "idle_minutes": idle.get(layout, db.DEFAULT_SETTINGS["idle_minutes"][layout])}
+           "idle_minutes": idle.get(layout, db.DEFAULT_SETTINGS["idle_minutes"][layout]),
+           "top_bar": s.get("top_bar", True) is not False, "camera_viewer": ""}
     if s.get("bar"):
         out["bar"] = list(s["bar"])  # unset = the menu's first four
     return out
@@ -194,7 +198,7 @@ async def claim_this_device(request: Request, body: dict = Body(...)):
 @router.patch("/displays/{display_id}")
 async def update(display_id: str, request: Request, body: dict = Body(...)):
     """Change a paired screen: `{pin, name?, layout?, setup?}`. `setup` is `{start?, sections?, speaker?,
-    idle_minutes?, bar?}` merged into its own setup, or `null` to follow its style again."""
+    idle_minutes?, bar?, top_bar?, camera_viewer?}` merged into its own setup, or `null` to follow its style again."""
     body = body_dict(body)
     with db.connect() as c:
         require_pin(c, body.get("pin"))
@@ -253,6 +257,15 @@ def _check_setup(c, layout: str, s: dict) -> dict:
         elif k == "bar":
             if v is not None:  # null = back to the menu's first four
                 out[k] = check_bar(v, "setup.bar")
+        elif k == "top_bar":
+            if not isinstance(v, bool):
+                raise bad("setup.top_bar must be true or false")
+            out[k] = v
+        elif k == "camera_viewer":
+            v = "" if v is None else v
+            if not isinstance(v, str) or (v.strip() and not CAMERA_VIEWER_RE.match(v.strip())):
+                raise bad("setup.camera_viewer must be a select entity id (a kiosk's camera view) or empty")
+            out[k] = v.strip()
         else:
             raise bad(f"Unknown setup field {k}")
     sections = out.get("sections", base["sections"])
@@ -288,6 +301,10 @@ def apply_settings(c, body: dict) -> None:
             s["sections"] = [x for x in SECTIONS if x in secs]
         if "start" in conf:
             s["start"] = choice(conf["start"], f"screens.{layout}.start", SECTIONS)
+        if "top_bar" in conf:
+            if not isinstance(conf["top_bar"], bool):
+                raise bad(f"screens.{layout}.top_bar must be true or false")
+            s["top_bar"] = conf["top_bar"]
         if "bar" in conf:
             if conf["bar"] is None:
                 s.pop("bar", None)
