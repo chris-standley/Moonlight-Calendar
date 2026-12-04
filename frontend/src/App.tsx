@@ -184,6 +184,8 @@ export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout
   const bar = nav.length <= fits + 1 ? nav : picked.length ? picked.slice(0, fits) : nav.slice(0, fits);
   const more = nav.filter((n) => !bar.includes(n));
   const topBar = chosen.top_bar !== false;
+  const haHeader = chosen.ha_header !== false;
+  useEffect(() => hideHomeAssistantHeader(!haHeader), [haHeader]);
   // A kiosk with its own camera viewer (Settings › Screens › Open cameras in): Security opens straight on its camera
   // overview there (smoother video), not Moonlight's Security section.
   const viewer = screen?.setup?.camera_viewer || "";
@@ -315,6 +317,27 @@ export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout
       </div>
     </AppProvider>
   );
+}
+
+/** Moonlight opened from Home Assistant's sidebar sits in an iframe under Home Assistant's own header (a menu button
+ * and "Moonlight"), which shows whenever the sidebar is hidden, as kiosk apps hide it. Ingress is the same origin, so
+ * a screen that asks (setup `ha_header` false) hides that header and lets the frame fill the page. Returns the undo. */
+function hideHomeAssistantHeader(hide: boolean): (() => void) | undefined {
+  if (!hide || !EMBEDDED) return;
+  try {
+    const frame = window.frameElement as HTMLElement | null;
+    const root = frame?.getRootNode() as (Document | ShadowRoot) | undefined;
+    if (!frame || !root || !("host" in root)) return; // only inside Home Assistant's panel (a shadow root)
+    const head = frame.previousElementSibling as HTMLElement | null;
+    const style = frame.ownerDocument.createElement("style");
+    style.textContent = ".header { display: none !important; } iframe { height: 100% !important; }";
+    root.appendChild(style);
+    const was = head?.style.display;
+    if (head && head.querySelector("ha-icon-button, ha-menu-button, mwc-icon-button")) head.style.display = "none";
+    const h = frame.style.height;
+    frame.style.height = "100%";
+    return () => { style.remove(); if (head) head.style.display = was ?? ""; frame.style.height = h; };
+  } catch { return; /* another origin, or Home Assistant changed: leave its header alone */ }
 }
 
 /** Without the top bar, the time and day sit at the top of the menu instead. */

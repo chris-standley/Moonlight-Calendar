@@ -53,7 +53,8 @@ def style_setup(c, layout: str) -> dict:
     s = {**db.DEFAULT_SETTINGS["screens"][layout], **(screens.get(layout) or {})}
     out = {"start": s["start"], "sections": list(s["sections"]), "speaker": media.players_setting(c)[layout],
            "idle_minutes": idle.get(layout, db.DEFAULT_SETTINGS["idle_minutes"][layout]),
-           "top_bar": s.get("top_bar", True) is not False, "menu_right": s.get("menu_right") is True, "camera_viewer": ""}
+           "top_bar": s.get("top_bar", True) is not False, "menu_right": s.get("menu_right") is True,
+           "ha_header": s.get("ha_header", True) is not False, "camera_viewer": ""}
     if s.get("bar"):
         out["bar"] = list(s["bar"])  # unset = the menu's first four
     return out
@@ -198,7 +199,7 @@ async def claim_this_device(request: Request, body: dict = Body(...)):
 @router.patch("/displays/{display_id}")
 async def update(display_id: str, request: Request, body: dict = Body(...)):
     """Change a paired screen: `{pin, name?, layout?, setup?}`. `setup` is `{start?, sections?, speaker?,
-    idle_minutes?, bar?, top_bar?, menu_right?, camera_viewer?}` merged into its own setup, or `null` to follow its style again."""
+    idle_minutes?, bar?, top_bar?, menu_right?, ha_header?, camera_viewer?}` merged into its own setup, or `null` to follow its style again."""
     body = body_dict(body)
     with db.connect() as c:
         require_pin(c, body.get("pin"))
@@ -257,7 +258,7 @@ def _check_setup(c, layout: str, s: dict) -> dict:
         elif k == "bar":
             if v is not None:  # null = back to the menu's first four
                 out[k] = check_bar(v, "setup.bar")
-        elif k in ("top_bar", "menu_right"):
+        elif k in ("top_bar", "menu_right", "ha_header"):
             if not isinstance(v, bool):
                 raise bad(f"setup.{k} must be true or false")
             out[k] = v
@@ -301,7 +302,7 @@ def apply_settings(c, body: dict) -> None:
             s["sections"] = [x for x in SECTIONS if x in secs]
         if "start" in conf:
             s["start"] = choice(conf["start"], f"screens.{layout}.start", SECTIONS)
-        for flag in ("top_bar", "menu_right"):
+        for flag in ("top_bar", "menu_right", "ha_header"):
             if flag in conf:
                 if not isinstance(conf[flag], bool):
                     raise bad(f"screens.{layout}.{flag} must be true or false")

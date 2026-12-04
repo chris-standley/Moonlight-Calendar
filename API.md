@@ -672,7 +672,8 @@ it has choices of its own. The frontend takes the style from `GET /api/auth/stat
 - `GET /api/displays` -> `[Display]` (not revoked)
 - `PATCH /api/displays/{id}` `{pin, name?, layout?, setup?}` -> Display. `setup` = `{start?, sections?, speaker?,
   idle_minutes?, bar?, top_bar?, menu_right?, camera_viewer?}` merged into the screen's own setup (`top_bar` false hides
-  the clock and weather bar; `menu_right` puts the menu down the right in landscape; `camera_viewer` a `select.*` id or `""`, see Security; `speaker` a `media_player.*` id or `""` for none; `bar` as in
+  the clock and weather bar; `menu_right` puts the menu down the right in landscape; `ha_header` false hides Home Assistant's own header
+  above Moonlight opened from its sidebar (ingress is the same origin, so the page hides it in the parent); `camera_viewer` a `select.*` id or `""`, see Security; `speaker` a `media_player.*` id or `""` for none; `bar` as in
   Settings `screens`, null = back to automatic; hiding the start
   section moves it to the first one left), or `null` to follow its style again. A `service` has no style or setup.
 - `DELETE /api/displays/{id}` `{pin}` -> `{ok: true}`; that token stops working on its next request.

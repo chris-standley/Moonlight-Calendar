@@ -53,6 +53,9 @@ Satellite kiosk, "Open cameras in" hands the cameras to Kiosk Satellite's own ca
 Security in the menu then opens its camera overview straight away. (A camera tapped elsewhere in Moonlight opens the
 view named like it, else the overview.)
 
+Opened from Home Assistant's sidebar on a kiosk, Moonlight sits under Home Assistant's own header (its menu button
+and "Moonlight"). Turn off "Home Assistant's header" for that screen to give Moonlight the whole page.
+
 Below the screens, "In the Home Assistant app" sets the same choices per style for Moonlight opened from Home
 Assistant's sidebar or phone app. Paired screens follow those until they're given choices of their own.
 
