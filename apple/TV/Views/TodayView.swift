@@ -116,9 +116,9 @@ struct TodayView: View {
 
     private var choresPanel: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Chores today").font(Theme.font(34, .heavy)).foregroundStyle(Theme.text)
+            Text("Tasks today").font(Theme.font(34, .heavy)).foregroundStyle(Theme.text)
             if model.kids.isEmpty {
-                Text(model.people.isEmpty ? "Add your family in Settings › Family." : "Add a child in Settings › Family to track their chores and stars.")
+                Text(model.people.isEmpty ? "Add your family in Settings › Family." : "Add a child in Settings › Family to track their tasks and stars.")
                     .font(Theme.font(24, .bold)).foregroundStyle(Theme.muted)
             }
             ScrollView {
@@ -146,7 +146,7 @@ struct TodayView: View {
                 ProgressRing(person: kid, done: done, total: mine.count, size: 90)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(kid.name).font(Theme.font(30, .heavy)).foregroundStyle(Theme.text)
-                    Text(mine.isEmpty ? "No chores today" : done == mine.count ? "All \(done) done 🎉" : "\(done) of \(mine.count) done")
+                    Text(mine.isEmpty ? "No tasks today" : done == mine.count ? "All \(done) done 🎉" : "\(done) of \(mine.count) done")
                         .font(Theme.font(22, .bold)).foregroundStyle(done == mine.count && !mine.isEmpty ? color : Theme.muted)
                     if due.isEmpty, let later {
                         Text("Later: \(later.emoji) \(later.title)").font(Theme.font(21, .semibold)).foregroundStyle(Theme.muted).lineLimit(1)
@@ -169,7 +169,7 @@ struct TodayView: View {
                 .buttonStyle(.moonCard(radius: 14, ring: color))
             }
             if due.count > 3 {
-                Text("+\(due.count - 3) more on Chores").font(Theme.font(19, .heavy)).foregroundStyle(Theme.muted)
+                Text("+\(due.count - 3) more on Tasks").font(Theme.font(19, .heavy)).foregroundStyle(Theme.muted)
             }
         }
         .padding(18)

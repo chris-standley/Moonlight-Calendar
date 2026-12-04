@@ -71,7 +71,7 @@ struct TodayScreen: View {
                 Menu {
                     Button { adding = .event } label: { Label("Event", systemImage: "calendar.badge.plus") }
                     Button { adding = .scan } label: { Label("Event from image", systemImage: "camera.viewfinder") }
-                    Button { adding = .chore } label: { Label("Chore", systemImage: "checkmark.circle") }
+                    Button { adding = .chore } label: { Label("Task", systemImage: "checkmark.circle") }
                     Button { adding = .item } label: { Label("List item", systemImage: "cart.badge.plus") }
                     Button { adding = .dinner } label: { Label("Tonight's dinner", systemImage: "fork.knife") }
                 } label: {
@@ -180,9 +180,9 @@ struct TodayScreen: View {
     }
 
     private var choresCard: some View {
-        Card(title: "Chores today") {
+        Card(title: "Tasks today") {
             if model.kids.isEmpty {
-                EmptyHint(text: model.people.isEmpty ? "Add your family in Settings › Family." : "Add a child to track their chores and stars.")
+                EmptyHint(text: model.people.isEmpty ? "Add your family in Settings › Family." : "Add a child to track their tasks and stars.")
             }
             TimelineView(.everyMinute) { ctx in
                 let period = ChoreDay.period(model.dates, at: ctx.date)
@@ -199,7 +199,7 @@ struct TodayScreen: View {
         let done = mine.filter(\.completed).count
         let due = ChoreDay.dueNow(mine, period: period)
         let later = mine.first { !$0.completed && !due.contains($0) }
-        let status = mine.isEmpty ? "No chores today" : done == mine.count ? "All \(done) done 🎉"
+        let status = mine.isEmpty ? "No tasks today" : done == mine.count ? "All \(done) done 🎉"
             : !due.isEmpty ? "\(done) of \(mine.count) done"
             : "\(done) of \(mine.count) done · later: \(later.map { "\($0.emoji) \($0.title)" } ?? "")"
         let color = Color(hex: kid.color)

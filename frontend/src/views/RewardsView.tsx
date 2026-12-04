@@ -19,7 +19,7 @@ export function RewardsView() {
         <div className="toolbar-r"><button className="btn ghost" onClick={() => setAdding(true)}><IconPlus size={20} /> New reward</button></div>
       </div>
       {kids.length === 0 ? (
-        people.length === 0 ? <FamilyPrompt>Children earn stars for chores and spend them here. Add your family in Settings › Family to get started.</FamilyPrompt>
+        people.length === 0 ? <FamilyPrompt>Children earn stars for tasks and spend them here. Add your family in Settings › Family to get started.</FamilyPrompt>
           : <FamilyPrompt kids />
       ) : (
         <div className="reward-cols" style={{ "--cols": kids.length } as CSSProperties}>

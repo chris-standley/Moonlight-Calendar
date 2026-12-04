@@ -23,7 +23,7 @@ struct SettingsView: View {
                 .panel(padding: 36)
 
                 VStack(alignment: .leading, spacing: 26) {
-                    Text("Family, calendars, chores, rewards, music and photos are set up in Moonlight on your phone or a wall screen. Changes appear here straight away.")
+                    Text("Family, calendars, tasks, rewards, music and photos are set up in Moonlight on your phone or a wall screen. Changes appear here straight away.")
                         .font(Theme.font(26, .bold)).foregroundStyle(Theme.muted)
                     Text("To remove this Apple TV, delete it in Settings › Screens, or forget it here and pair again.")
                         .font(Theme.font(26, .bold)).foregroundStyle(Theme.muted)

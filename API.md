@@ -680,8 +680,21 @@ it has choices of its own. The frontend takes the style from `GET /api/auth/stat
   the clock and weather bar; `menu_right` puts the menu down the right in landscape; `settings_tab` false leaves Settings out of the menu (holding the menu for 1.5 s opens it); `kiosk_assist` an
   `esphome.<kiosk>_vs_wake` action, so the Assist button starts that kiosk app's own assistant; `ha_header` false hides Home Assistant's own header
   above Moonlight opened from its sidebar (ingress is the same origin, so the page hides it in the parent); `camera_viewer` a `select.*` id or `""`, see Security; `speaker` a `media_player.*` id or `""` for none; `bar` as in
-  Settings `screens`, null = back to automatic; hiding the start
+  Settings `screens`, null = back to automatic; `today` = `{cards, tasks_people, shortcuts}`, Today's side column:
+  `cards` in order from `meals`, `tasks`, `music`, `list`, `shortcuts` (none: just what's coming up); `tasks_people`
+  person ids whose tasks show (empty: the children); `shortcuts` up to 12 of `{id?, label, emoji?, kind: "toggle",
+  entity_id}` (a `light|switch|fan|input_boolean|script|scene|button|input_button` entity; toggled, or run/pressed) or
+  `{id?, label, emoji?, kind: "announce", targets}` (`assist_satellite.*` / `media_player.*`); hiding the start
   section moves it to the first one left), or `null` to follow its style again. A `service` has no style or setup.
+
+## Shortcuts (Today)
+- `GET /api/shortcuts` -> this screen's shortcuts (setup `today.shortcuts`), each with `state` (the entity's, or null).
+  `[]` for something that isn't a paired screen.
+- `GET /api/shortcuts/entities` -> `{toggles: [{entity_id, name, state}], speakers: [...]}` for the Settings picker.
+- `POST /api/shortcuts/{id}` `{message?}` -> `{ok, failed: [string]}`. Only this screen's own shortcuts run (404
+  otherwise). `toggle`: `homeassistant.toggle` (`script`/`scene` turn on, buttons press). `announce`: `message` (1-300
+  characters) said with `assist_satellite.announce` on satellites and `tts.speak` (the first `tts.*` entity) on speakers;
+  502 when none of them took it.
 - `DELETE /api/displays/{id}` `{pin}` -> `{ok: true}`; that token stops working on its next request.
 
 Home Assistant discovery: inside the add-on (`SUPERVISOR_TOKEN` set, `discovery: [moonlight]` in config.yaml) Moonlight

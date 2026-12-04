@@ -30,7 +30,7 @@ def chore_out(r: dict) -> dict:
 def _get_chore(c, chore_id: str) -> dict:
     r = db.row(c, "SELECT * FROM chores WHERE id = ?", (chore_id,))
     if not r:
-        raise not_found("Chore not found")
+        raise not_found("Task not found")
     return chore_out(r)
 
 
@@ -135,7 +135,7 @@ async def update_chore(chore_id: str, body: dict = Body(...)):
 async def delete_chore(chore_id: str):
     with db.connect() as c:
         if c.execute("DELETE FROM chores WHERE id = ?", (chore_id,)).rowcount == 0:
-            raise not_found("Chore not found")
+            raise not_found("Task not found")
         c.execute("DELETE FROM completions WHERE chore_id = ?", (chore_id,))
     await hub.broadcast("chores")
     return {"ok": True}

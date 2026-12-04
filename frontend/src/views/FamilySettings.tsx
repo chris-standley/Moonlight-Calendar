@@ -51,7 +51,7 @@ export function FamilyPanel({ first }: { first?: boolean }) {
       </button>
       {people.length === 0 && (
         <p className="muted family-empty">
-          Add everyone who lives here. Each person gets a colour for their events, their own chore chart,
+          Add everyone who lives here. Each person gets a colour for their events, their own task chart,
           and children collect stars for rewards.
         </p>
       )}
@@ -158,7 +158,7 @@ function PersonSheet({ person, onClose }: { person?: Person; onClose: () => void
           <div className="remove-warn" role="alert">
             <p>This can't be undone.</p>
             <ul>
-              <li>{confirm.chores ? `Their ${confirm.chores} chore${confirm.chores === 1 ? "" : "s"} and chore history are deleted.` : "Any chores of theirs are deleted."}</li>
+              <li>{confirm.chores ? `Their ${confirm.chores} task${confirm.chores === 1 ? "" : "s"} and task history are deleted.` : "Any tasks of theirs are deleted."}</li>
               <li>{confirm.stars ? `Their ${confirm.stars} star${confirm.stars === 1 ? "" : "s"} and star history are deleted, ` : "Their star history is deleted, "}along with rewards just for them.</li>
               <li>Events, list items and calendars stay, without {person.name}.</li>
             </ul>
@@ -185,7 +185,7 @@ function PersonSheet({ person, onClose }: { person?: Person; onClose: () => void
           <label className="field-label">Role</label>
           <Segmented value={role} onChange={setRole} options={[{ value: "adult", label: "Adult" }, { value: "child", label: "Child" }]} />
           <p className="muted connect-note">
-            {role === "child" ? "Children earn stars for chores and appear on the Rewards screen." : "Adults have chores and events but don't collect stars."}
+            {role === "child" ? "Children earn stars for tasks and appear on the Rewards screen." : "Adults have tasks and events but don't collect stars."}
           </p>
           <label className="field-label" htmlFor="person-birthday">Birthday</label>
           <div className="bday-row">
@@ -241,7 +241,7 @@ export function FamilyPrompt({ kids, children }: { kids?: boolean; children?: Re
         {PERSON_COLORS.slice(0, 4).map((c, i) => <span key={c} style={{ background: c, zIndex: 4 - i }} />)}
       </div>
       <b>{kids ? "No children yet" : "Who's in your family?"}</b>
-      <p>{children ?? (kids ? "Add a child in Settings › Family to give them stars and rewards." : "Add everyone in Settings › Family to get colour-coded calendars, chore charts and rewards.")}</p>
+      <p>{children ?? (kids ? "Add a child in Settings › Family to give them stars and rewards." : "Add everyone in Settings › Family to get colour-coded calendars, task charts and rewards.")}</p>
       <button className={"btn" + (layout === "compact" ? " small" : "")} onClick={() => go("settings")}>Set up family</button>
     </div>
   );

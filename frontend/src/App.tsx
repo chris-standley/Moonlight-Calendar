@@ -33,7 +33,7 @@ type Tab = "today" | "calendar" | "chores" | "rewards" | "meals" | "recipes" | "
 const NAV: { key: Tab; label: string; icon: (p: { size?: number }) => ReactNode }[] = [
   { key: "today", label: "Today", icon: IconHome },
   { key: "calendar", label: "Calendar", icon: IconCalendar },
-  { key: "chores", label: "Chores", icon: IconChores },
+  { key: "chores", label: "Tasks", icon: IconChores },
   { key: "rewards", label: "Rewards", icon: IconStar },
   { key: "meals", label: "Meals", icon: IconMeals },
   { key: "recipes", label: "Recipes", icon: IconRecipes },

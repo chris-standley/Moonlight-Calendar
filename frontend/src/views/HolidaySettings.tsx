@@ -34,7 +34,7 @@ export function HolidayPicker({ onClose }: { onClose: () => void }) {
       <button className="btn" onClick={save}>Save</button>
     </>}>
       <div className="form">
-        <p className="muted connect-note">Repeating events and chores set to “Skip public holidays” leave these days out.</p>
+        <p className="muted connect-note">Repeating events and tasks set to “Skip public holidays” leave these days out.</p>
         <label className="field-label">Country</label>
         <select className="input" value={country} onChange={(e) => { setCountry(e.target.value); setSubdiv(""); }}>
           <option value="">None</option>

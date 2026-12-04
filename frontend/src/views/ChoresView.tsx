@@ -23,7 +23,7 @@ export function ChoresView() {
   const [editChore, setEditChore] = useState<ChoreDay | null>(null);
   async function toggleEditing() {
     if (editing) { setEditing(false); return; }
-    if (await askPin("Edit chores")) setEditing(true);
+    if (await askPin("Edit tasks")) setEditing(true);
   }
   const [who, setWho] = useState<"everyone" | "kids">(layout === "compact" ? "kids" : "everyone");
   const [chores] = useData((api) => api.chores(date), ["chores"], [date]);
@@ -44,9 +44,9 @@ export function ChoresView() {
           {people.length > 0 && <button className={"btn" + (editing ? "" : " ghost")} onClick={toggleEditing}>{editing ? "Done" : "Edit"}</button>}
         </div>
       </div>
-      {editing && <div className="edit-banner">Tap a chore to change or delete it.</div>}
-      {people.length === 0 ? <FamilyPrompt>Chore charts are per person. Add your family in Settings › Family, then give everyone their jobs.</FamilyPrompt>
-        : cols.length === 0 ? <FamilyPrompt kids>Switch to Everyone to see the adults' chores, or add a child in Settings › Family.</FamilyPrompt>
+      {editing && <div className="edit-banner">Tap a task to change or delete it.</div>}
+      {people.length === 0 ? <FamilyPrompt>Task charts are per person. Add your family in Settings › Family, then give everyone their jobs.</FamilyPrompt>
+        : cols.length === 0 ? <FamilyPrompt kids>Switch to Everyone to see the adults' tasks, or add a child in Settings › Family.</FamilyPrompt>
         : (
           <div className="chore-cols" style={{ "--cols": cols.length } as CSSProperties}>
             {cols.map((p) => (
@@ -56,7 +56,7 @@ export function ChoresView() {
             ))}
           </div>
         )}
-      {people.length > 0 && <button className="fab" onClick={() => setAdding(true)} aria-label="Add chore"><IconPlus size={30} /></button>}
+      {people.length > 0 && <button className="fab" onClick={() => setAdding(true)} aria-label="Add task"><IconPlus size={30} /></button>}
       {adding && <ChoreForm onClose={() => setAdding(false)} />}
       {editChore && <ChoreForm chore={editChore} onClose={() => setEditChore(null)} />}
     </div>
@@ -88,7 +88,7 @@ function ChoreColumn({ person, chores, balance, date, onEdit }: {
         </Ring>
         <div className="cc-name">
           <b>{person.name}</b>
-          <span>{total ? `${done} of ${total} done` : "No chores"}</span>
+          <span>{total ? `${done} of ${total} done` : "No tasks"}</span>
         </div>
         {person.role === "child" && <span className="stars"><IconStar size={20} filled /> {balance}</span>}
       </header>
@@ -151,29 +151,29 @@ function ChoreForm({ chore, onClose }: { chore?: Chore; onClose: () => void }) {
       const fields = { title: title.trim(), emoji, time_of_day: tod, schedule: schedule(), points: pts };
       if (chore) {
         await api.updateChore(chore.id, { ...fields, person_id: who[0] });
-        toast("Chore saved");
+        toast("Task saved");
       } else {
         for (const pid of who) await api.createChore({ ...fields, person_id: pid });
-        toast("Chore added");
+        toast("Task added");
       }
       onClose();
-    } catch (e) { toast(e instanceof ApiError ? e.message : "Couldn't save the chore"); }
+    } catch (e) { toast(e instanceof ApiError ? e.message : "Couldn't save the task"); }
   }
   async function remove() {
     if (!chore) return;
     if (!confirmDelete) { setConfirmDelete(true); return; }
-    try { await api.deleteChore(chore.id); toast("Chore deleted"); onClose(); }
-    catch (e) { toast(e instanceof ApiError ? e.message : "Couldn't delete the chore"); }
+    try { await api.deleteChore(chore.id); toast("Task deleted"); onClose(); }
+    catch (e) { toast(e instanceof ApiError ? e.message : "Couldn't delete the task"); }
   }
   return (
-    <Sheet title={chore ? "Edit chore" : "New chore"} onClose={onClose} footer={<>
+    <Sheet title={chore ? "Edit task" : "New task"} onClose={onClose} footer={<>
       {chore ? <button className="btn ghost danger" onClick={remove}><IconTrash size={20} /> {confirmDelete ? "Tap again to delete" : "Delete"}</button>
         : <button className="btn ghost" onClick={onClose}>Cancel</button>}
       <span style={{ flex: 1 }} />
-      <button className="btn" disabled={!title.trim() || !who.length} onClick={save}>{chore ? "Save" : "Add chore"}</button>
+      <button className="btn" disabled={!title.trim() || !who.length} onClick={save}>{chore ? "Save" : "Add task"}</button>
     </>}>
       <div className="form">
-        <input className="input big" placeholder="Chore name" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!chore} />
+        <input className="input big" placeholder="Task name" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!chore} />
         <label className="field-label">Icon</label>
         <div className="emoji-grid">{EMOJIS.map((e) => <button key={e} className={e === emoji ? "on" : ""} onClick={() => setEmoji(e)}>{e}</button>)}</div>
         <label className="field-label">Who</label>

@@ -19,7 +19,7 @@ struct RewardsView: View {
     var body: some View {
         Screen {
             if model.kids.isEmpty {
-                FamilyPrompt(text: "Children earn stars for chores and spend them here. Add a child in Moonlight Settings › Family to get started.")
+                FamilyPrompt(text: "Children earn stars for tasks and spend them here. Add a child in Moonlight Settings › Family to get started.")
             } else {
                 HStack(alignment: .top, spacing: 24) {
                     ForEach(model.kids) { kid in column(kid) }

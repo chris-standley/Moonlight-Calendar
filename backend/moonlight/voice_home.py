@@ -325,7 +325,7 @@ async def _tick(cmd: dict) -> dict | None:
         return {"say": f"Ticked off {it['title']} on {it['list']}."}
     if not cmd["strict"]:
         return None
-    return {"say": f"I couldn't find {cmd['what']} in today's chores or on a list."}
+    return {"say": f"I couldn't find {cmd['what']} in today's tasks or on a list."}
 
 
 # ---------------------------------------------------------------- lists

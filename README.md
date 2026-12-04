@@ -7,11 +7,11 @@ screensaver from Immich; speaker controls and album art through Music Assistant.
 | Folder | What it is |
 |---|---|
 | `API.md` | The HTTP + WebSocket contract shared by backend and frontend |
-| `seed/demo.json` | Demo family (4 people, events, chores, rewards, lists, meals), dates relative to today |
+| `seed/demo.json` | Demo family (4 people, events, tasks, rewards, lists, meals), dates relative to today |
 | `backend/` | Python FastAPI + SQLite. `cd backend && python3 -m moonlight` (port 8091). Tests: `python3 -m pytest tests` |
 | `frontend/` | React + TypeScript (Vite). `npm ci && npm run build` -> `dist/` served by the backend |
 | `addon/` | Home Assistant add-on (config.yaml, multi-stage Dockerfile built from the repo root, DOCS.md). It is listed in [home-assistant-apps](https://github.com/chris-standley/home-assistant-apps) |
-| `custom_components/moonlight/` | HACS custom integration: Moonlight people, chores, stars, lists, meals and calendars as HA entities and services. See its [README](custom_components/moonlight/README.md) |
+| `custom_components/moonlight/` | HACS custom integration: Moonlight people, tasks, stars, lists, meals and calendars as HA entities and services. See its [README](custom_components/moonlight/README.md) |
 | `tests/` | Tests for the integration (`python3 -m pytest tests`; `tests/ha/` needs pytest-homeassistant-custom-component) |
 | `apple/` | Native iPhone, iPad and Apple TV apps (SwiftUI, iOS/tvOS 18). Open `apple/Moonlight.xcodeproj` in Xcode 16+. See its [README](apple/README.md) |
 | `screenshots/` | Every view at large (2560x1440), compact (1920x1200 at 2x zoom, landscape and `portrait/`) and phone sizes |
@@ -72,7 +72,7 @@ addresses still work.
   kiosk button can open Moonlight straight on Energy.
 - Phone: a phone browser, or the HA sidebar and companion app via ingress.
 - iPhone, iPad and Apple TV: the native apps in [`apple/`](apple/README.md) find Moonlight on the network and pair with a code like the other screens.
-- Kiosks need an emoji font for chore icons: `sudo apt install fonts-noto-color-emoji` on Raspberry Pi OS.
+- Kiosks need an emoji font for task icons: `sudo apt install fonts-noto-color-emoji` on Raspberry Pi OS.
 
 ## Preview build
 
@@ -174,7 +174,7 @@ served by `httpx.MockTransport`).
   dashboard and their names, and can be changed in Settings > Energy.
 - Calendars: Settings > Calendars > Home Assistant shows any HA calendar entity (bin collections, Workday,
   energy saving sessions) on Moonlight, read-only and refreshed every 15 minutes.
-- Chores from automations: the integration's `moonlight.add_chore` action adds a one-off chore, for example
+- Tasks from automations: the integration's `moonlight.add_chore` action adds a one-off task, for example
   the night before bin day or when the dishwasher finishes (examples in its README).
 - Notifications and timers: the integration's `moonlight.show_notification` puts a message full screen or as a toast
   on every screen or on chosen ones (by name, or a style such as `compact`), for a set time or until someone taps it
@@ -186,7 +186,7 @@ served by `httpx.MockTransport`).
 ## Your family
 
 Settings > Family: add people (name, colour, adult or child), tap someone to edit them, reorder with the arrows,
-rename the family. Removing someone needs the PIN and deletes their chores, stars and personal rewards (events and
+rename the family. Removing someone needs the PIN and deletes their tasks, stars and personal rewards (events and
 list items stay). With the add-on option `demo: false` Moonlight starts empty and every screen points here.
 
 ## Not built yet

@@ -209,7 +209,8 @@ def test_one_address_and_per_screen_setup(app_on, ha):
     assert d["layout"] == "large" and d["own_setup"] is False
     assert d["setup"] == {"start": "calendar", "sections": ["calendar", "chores", "rewards", "meals", "recipes", "lists",
                                                          "nursery", "security", "energy"],
-                          "speaker": "", "idle_minutes": 5, "top_bar": True, "menu_right": False, "ha_header": True, "settings_tab": True, "camera_viewer": "", "kiosk_assist": ""}
+                          "speaker": "", "idle_minutes": 5, "top_bar": True, "menu_right": False, "ha_header": True, "settings_tab": True, "camera_viewer": "", "kiosk_assist": "",
+                          "today": {"cards": ["meals", "tasks", "list"], "tasks_people": [], "shortcuts": []}}
     auth = {"Authorization": f"Bearer {token}"}
     me = s.get("/api/auth/status", headers=auth).json()["display"]
     assert me["name"] == "Landing" and me["current"] and me["setup"]["start"] == "calendar"
@@ -220,7 +221,8 @@ def test_one_address_and_per_screen_setup(app_on, ha):
         "sections": ["meals", "today"], "start": "meals", "speaker": "media_player.landing", "idle_minutes": 10}})
     assert r.status_code == 200, r.text
     assert r.json()["setup"] == {"start": "meals", "sections": ["today", "meals"], "speaker": "media_player.landing",
-                                 "idle_minutes": 10, "top_bar": True, "menu_right": False, "ha_header": True, "settings_tab": True, "camera_viewer": "", "kiosk_assist": ""} and r.json()["own_setup"] is True
+                                 "idle_minutes": 10, "top_bar": True, "menu_right": False, "ha_header": True, "settings_tab": True, "camera_viewer": "", "kiosk_assist": "",
+                                 "today": {"cards": ["meals", "tasks", "list"], "tasks_people": [], "shortcuts": []}} and r.json()["own_setup"] is True
     shown = {x["name"]: x for x in ha.get("/api/displays").json()}
     assert shown["Study"]["setup"]["start"] == "calendar" and shown["Study"]["own_setup"] is False
     # Style settings change the screens that follow them, not the one with its own setup.

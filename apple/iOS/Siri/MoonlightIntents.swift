@@ -14,7 +14,7 @@ enum IntentError: Error, CustomLocalizedStringResourceConvertible {
         case .notPaired: "Open Moonlight on this device and pair it first."
         case .noList: "There's no list to add to yet. Make one in Moonlight first."
         case .noSuchPerson: "I couldn't find that person in Moonlight."
-        case .nothingToTick: "There are no chores left to tick off today."
+        case .nothingToTick: "There are no tasks left to tick off today."
         }
     }
 }
@@ -87,7 +87,7 @@ struct ListQuery: EntityQuery {
 
 /// One of today's chores that isn't done yet.
 struct ChoreEntity: AppEntity {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Chore"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Task"
     static var defaultQuery: ChoreQuery { ChoreQuery() }
     let id: String
     let title: String
@@ -193,10 +193,10 @@ struct AddToListIntent: AppIntent {
 }
 
 struct CompleteChoreIntent: AppIntent {
-    static let title: LocalizedStringResource = "Tick off a chore"
-    static let description = IntentDescription("Mark one of today's chores as done and add its stars.")
+    static let title: LocalizedStringResource = "Tick off a task"
+    static let description = IntentDescription("Mark one of today's tasks as done and add its stars.")
 
-    @Parameter(title: "Chore", requestValueDialog: "Which chore?") var chore: ChoreEntity
+    @Parameter(title: "Task", requestValueDialog: "Which task?") var chore: ChoreEntity
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let api = try await IntentSupport.client()
@@ -227,8 +227,8 @@ struct MoonlightShortcuts: AppShortcutsProvider {
             "Check stars in \(.applicationName)",
         ], shortTitle: "Stars", systemImageName: "star")
         AppShortcut(intent: CompleteChoreIntent(), phrases: [
-            "Tick off a chore in \(.applicationName)",
-            "Mark a chore done in \(.applicationName)",
-        ], shortTitle: "Chore done", systemImageName: "checkmark.circle")
+            "Tick off a task in \(.applicationName)",
+            "Mark a task done in \(.applicationName)",
+        ], shortTitle: "Task done", systemImageName: "checkmark.circle")
     }
 }
