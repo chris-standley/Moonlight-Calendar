@@ -1,3 +1,3 @@
 """Moonlight: a self-hosted family wall calendar backend."""
 
-__version__ = "0.9.38"
+__version__ = "0.9.39"
