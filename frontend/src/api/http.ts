@@ -290,6 +290,8 @@ export function httpApi(base = ""): Api {
     securityAlerts: async () => (await get<SecurityAlert[]>("/api/security/alerts")).map(cam),
     securityOptions: (refresh = false) => get("/api/security/options" + (refresh ? "?refresh=true" : "")),
     cameraViewers: () => get("/api/security/viewers"),
+    kioskAssistants: () => get("/api/voice/kiosks"),
+    kioskWake: async () => { await req("POST", "/api/voice/kiosk"); },
     openInViewer: (camera) => req("POST", `/api/security/cameras/${encodeURIComponent(camera)}/viewer`),
     testSecurityAlert: async (camera, pin) => { await req("POST", "/api/security/test-alert", { camera, pin }); },
     setAlarm: (action, code) => req("POST", "/api/security/alarm", { action, ...(code ? { code } : {}) }),

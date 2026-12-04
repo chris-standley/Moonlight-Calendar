@@ -197,6 +197,12 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
   const [topBar, setTopBar] = useState(initialTop);
   const [menuRight, setMenuRight] = useState(!!initial.menu_right);
   const [haHeader, setHaHeader] = useState(initial.ha_header !== false);
+  const [settingsTab, setSettingsTab] = useState(initial.settings_tab !== false);
+  const [kioskAssist, setKioskAssist] = useState(initial.kiosk_assist ?? "");
+  const [kiosks, setKiosks] = useState<{ action: string; name: string }[] | null>(null);
+  useEffect(() => {
+    if (display) api.kioskAssistants().then(setKiosks).catch(() => setKiosks([]));
+  }, [api, display]);
   const [viewer, setViewer] = useState(initial.camera_viewer ?? "");
   const [viewers, setViewers] = useState<CameraViewer[] | null>(null);
   useEffect(() => {
@@ -210,10 +216,11 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
   const menu = MENU_ORDER.filter((x) => x === "settings" || (x === "music" ? !!speaker : shown.includes(x)));
   const inBar = bar ? menu.filter((x) => bar.includes(x)) : menu.slice(0, BAR_MAX);
   const setup: DisplaySetup = { sections: shown, start: opensOn, speaker, idle_minutes: idle, bar: bar && inBar, top_bar: topBar,
-    menu_right: menuRight, ha_header: haHeader, ...(display ? { camera_viewer: viewer } : {}) };
+    menu_right: menuRight, ha_header: haHeader, settings_tab: settingsTab, ...(display ? { camera_viewer: viewer, kiosk_assist: kioskAssist } : {}) };
   const changed = JSON.stringify(setup) !== JSON.stringify({ sections: initial.sections, start: initial.start, speaker: initial.speaker,
     idle_minutes: initial.idle_minutes, bar: initial.bar?.length ? menu.filter((x) => initial.bar!.includes(x)) : null, top_bar: initialTop,
-    menu_right: !!initial.menu_right, ha_header: initial.ha_header !== false, ...(display ? { camera_viewer: initial.camera_viewer ?? "" } : {}) });
+    menu_right: !!initial.menu_right, ha_header: initial.ha_header !== false, settings_tab: initial.settings_tab !== false,
+    ...(display ? { camera_viewer: initial.camera_viewer ?? "", kiosk_assist: initial.kiosk_assist ?? "" } : {}) });
   const title = display ? display.name : `${STYLE_LABEL[initialLayout]} screens`;
   function toggleBar(x: BarTab) {
     if (inBar.includes(x)) { const next = inBar.filter((y) => y !== x); setBar(next.length ? next : null); }
@@ -237,7 +244,7 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
         });
       } else {
         await api.updateSettings({
-          pin, screens: { [layout]: { sections: shown, start: opensOn, bar: bar && inBar, top_bar: topBar, menu_right: menuRight, ha_header: haHeader } },
+          pin, screens: { [layout]: { sections: shown, start: opensOn, bar: bar && inBar, top_bar: topBar, menu_right: menuRight, ha_header: haHeader, settings_tab: settingsTab } },
           media_players: { [layout]: speaker }, idle_minutes: { [layout]: idle },
         });
       }
@@ -313,6 +320,10 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
           <button className={"toggle" + (topBar ? " on" : "")} aria-pressed={topBar} aria-label="Show the top bar"
             onClick={() => setTopBar(!topBar)}><span /></button>
         </div>
+        <div className="set-row"><span>Settings in the menu <em className="muted">off: hold the menu for a moment to open Settings</em></span>
+          <button className={"toggle" + (settingsTab ? " on" : "")} aria-pressed={settingsTab} aria-label="Settings in the menu"
+            onClick={() => setSettingsTab(!settingsTab)}><span /></button>
+        </div>
         <div className="set-row"><span>Home Assistant's header <em className="muted">its menu button and "Moonlight" above, when opened from the sidebar</em></span>
           <button className={"toggle" + (haHeader ? " on" : "")} aria-pressed={haHeader} aria-label="Show Home Assistant's header"
             onClick={() => setHaHeader(!haHeader)}><span /></button>
@@ -333,6 +344,20 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
             {viewers.map((v) => (
               <button type="button" key={v.entity_id} className={"player-row" + (viewer === v.entity_id ? " on" : "")} onClick={() => setViewer(v.entity_id)}>
                 <span className="player-main"><b>{v.name}</b><span>{v.options.filter((o) => o.toLowerCase() !== "closed").join(", ") || v.entity_id}</span></span>
+              </button>
+            ))}
+          </div>
+        </>)}
+        {display && kiosks && kiosks.length > 0 && (<>
+          <label className="field-label">Assist button</label>
+          <p className="muted connect-note">On a kiosk whose app listens for its own wake word (like Kiosk Satellite), the microphone button can start that app's assistant instead of listening in Moonlight.</p>
+          <div className="player-list">
+            <button type="button" className={"player-row" + (kioskAssist === "" ? " on" : "")} onClick={() => setKioskAssist("")}>
+              <span className="player-main"><b>Moonlight</b><span>Listens in this page</span></span>
+            </button>
+            {kiosks.map((k) => (
+              <button type="button" key={k.action} className={"player-row" + (kioskAssist === k.action ? " on" : "")} onClick={() => setKioskAssist(k.action)}>
+                <span className="player-main"><b>{k.name}</b><span>{k.action}</span></span>
               </button>
             ))}
           </div>

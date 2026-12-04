@@ -10,6 +10,48 @@ from ..common import layout_name
 router = APIRouter(prefix="/api/voice")
 
 
+@router.get("/kiosks")
+async def kiosk_assistants():
+    """For Settings > Screens: kiosk apps' own voice assistants in Home Assistant, as the action that wakes each
+    (Kiosk Satellite's esphome.<kiosk>_vs_wake)."""
+    svc = media.service()
+    if svc is None:
+        raise HTTPException(status_code=409, detail="Moonlight isn't connected to Home Assistant")
+    try:
+        async with svc._client() as client:
+            r = await client.get("/services")
+        r.raise_for_status()
+        domains = r.json()
+    except Exception as e:  # noqa: BLE001 - Home Assistant down or odd: nothing to offer
+        raise HTTPException(status_code=502, detail=f"Couldn't ask Home Assistant ({media._describe(e)})")
+    out = []
+    for d in domains if isinstance(domains, list) else []:
+        if isinstance(d, dict) and d.get("domain") == "esphome":
+            for name in sorted(d.get("services") or {}):
+                if name.endswith("_vs_wake"):
+                    out.append({"action": f"esphome.{name}", "name": name[:-len("_vs_wake")].replace("_", " ").strip()})
+    return out
+
+
+@router.post("/kiosk")
+async def kiosk_wake(request: Request):
+    """Start this screen's kiosk assistant listening (setup `kiosk_assist`), as if its wake word fired: the screen's
+    Assist button on a kiosk whose own app holds the microphone. 409 when the screen has none."""
+    me = auth.current(request)["display"]
+    action = str(media.setup_of(me).get("kiosk_assist") or "") if me else ""
+    if not action:
+        raise HTTPException(status_code=409, detail="This screen has no kiosk assistant set (Settings > Screens)")
+    svc = media.service()
+    if svc is None:
+        raise HTTPException(status_code=409, detail="Moonlight isn't connected to Home Assistant")
+    domain, service = action.split(".", 1)
+    try:
+        await svc.call_service(domain, service, {"slot": 1})
+    except media.MediaError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+    return {"ok": True}
+
+
 @router.get("")
 async def status(layout: str = "compact"):
     """What this style of screen can do: {available, reason?, pipelines, preferred, pipeline, wake_engine, wake,
