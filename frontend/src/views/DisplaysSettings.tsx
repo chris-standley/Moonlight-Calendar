@@ -457,32 +457,59 @@ function nameList(ids: string[], known: ShortcutEntity[] | undefined): string {
   return ids.map((id) => known?.find((k) => k.entity_id === id)?.name ?? id).join(", ");
 }
 
+const PICK_GROUPS: { key: string; label: string; domains?: string[] }[] = [
+  { key: "light", label: "Lights", domains: ["light"] }, { key: "scene", label: "Scenes", domains: ["scene"] },
+  { key: "script", label: "Scripts", domains: ["script"] }, { key: "switch", label: "Switches", domains: ["switch", "input_boolean"] },
+  { key: "other", label: "Fans and buttons", domains: ["fan", "button", "input_button"] }, { key: "all", label: "Everything" },
+];
+const KIND_NAME: Record<string, string> = { light: "Light", scene: "Scene", script: "Script", switch: "Switch", input_boolean: "Toggle helper",
+  fan: "Fan", button: "Button", input_button: "Button helper" };
+
 function AddShortcut({ ents, onAdd }: { ents: { toggles: ShortcutEntity[]; speakers: ShortcutEntity[] }; onAdd: (sc: Shortcut) => void }) {
   const [kind, setKind] = useState<"toggle" | "announce">("toggle");
   const [entity, setEntity] = useState("");
   const [targets, setTargets] = useState<string[]>([]);
   const [label, setLabel] = useState("");
   const [emoji, setEmoji] = useState("");
+  const [group, setGroup] = useState("light");
+  const [q, setQ] = useState("");
+  const [lastAuto, setLastAuto] = useState("");
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const inGroup = (id: string) => { const d = id.split(".")[0]; const g = PICK_GROUPS.find((x) => x.key === group)!; return !g.domains || g.domains.includes(d); };
+  // Searching looks everywhere; otherwise the chosen kind, by name.
+  const found = ents.toggles.filter((t) => (words.length ? true : inGroup(t.entity_id))
+    && words.every((w) => t.name.toLowerCase().includes(w) || t.entity_id.includes(w)))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const ready = label.trim() && (kind === "toggle" ? !!entity : targets.length > 0);
   function add() {
     onAdd({ id: Math.random().toString(36).slice(2, 10), label: label.trim(), emoji: emoji.trim(), kind,
       ...(kind === "toggle" ? { entity_id: entity } : { targets }) });
-    setEntity(""); setTargets([]); setLabel(""); setEmoji("");
+    setEntity(""); setTargets([]); setLabel(""); setEmoji(""); setQ(""); setLastAuto("");
   }
   return (
     <div className="add-shortcut">
       <Segmented value={kind} onChange={(v) => setKind(v as "toggle" | "announce")}
-        options={[{ value: "toggle", label: "Light, switch or script" }, { value: "announce", label: "Announcement" }]} />
-      {kind === "toggle" ? (
-        <select className="input" value={entity} onChange={(e) => {
-          setEntity(e.target.value);
-          const n = ents.toggles.find((t) => t.entity_id === e.target.value)?.name;
-          if (n && !label.trim()) setLabel(n.slice(0, 30));
-        }}>
-          <option value="">Choose from Home Assistant…</option>
-          {ents.toggles.map((t) => <option key={t.entity_id} value={t.entity_id}>{t.name} ({t.entity_id})</option>)}
-        </select>
-      ) : (
+        options={[{ value: "toggle", label: "Light, scene or script" }, { value: "announce", label: "Announcement" }]} />
+      {kind === "toggle" ? (<>
+        <div className="chip-row">
+          {PICK_GROUPS.map((g) => (
+            <button key={g.key} type="button" className={"chip-btn" + (group === g.key ? " on" : "")} onClick={() => setGroup(g.key)}>{g.label}</button>
+          ))}
+        </div>
+        <input className="input" type="search" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="player-list pick-list">
+          {found.slice(0, 60).map((t) => (
+            <button type="button" key={t.entity_id} className={"player-row" + (entity === t.entity_id ? " on" : "")} onClick={() => {
+              setEntity(t.entity_id);
+              if (!label.trim() || label === lastAuto) { setLabel(t.name.slice(0, 30)); setLastAuto(t.name.slice(0, 30)); }
+            }}>
+              <span className="player-main"><b>{t.name}</b><span>{KIND_NAME[t.entity_id.split(".")[0]] ?? t.entity_id.split(".")[0]}{t.state && !["unknown", "scening"].includes(t.state) && !t.entity_id.startsWith("scene.") ? ` · ${t.state}` : ""}</span></span>
+            </button>
+          ))}
+          {found.length === 0 && <span className="muted">Nothing matches.</span>}
+          {found.length > 60 && <span className="muted">{found.length - 60} more: search to narrow it down.</span>}
+        </div>
+      </>) : (
         <div className="chip-row">
           {ents.speakers.map((sp) => (
             <button key={sp.entity_id} type="button" className={"chip-btn" + (targets.includes(sp.entity_id) ? " on" : "")}

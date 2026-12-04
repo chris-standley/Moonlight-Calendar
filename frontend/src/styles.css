@@ -1962,3 +1962,4 @@ label.btn.disabled { opacity: 0.6; pointer-events: none; }
 .add-shortcut { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem; border-radius: 0.9rem; border: 1.5px dashed var(--line); }
 .add-shortcut-row { display: flex; gap: 0.5rem; align-items: center; }
 .add-shortcut-row .input:nth-child(2) { flex: 1; }
+.pick-list { max-height: 18rem; overflow-y: auto; }
