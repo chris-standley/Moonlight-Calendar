@@ -4,7 +4,7 @@ import { addDays, fmtFull, fmtTime, isoDT, parse, today } from "../dates";
 import { useApp, useData, useNow } from "../state";
 import { ApiError } from "../api/types";
 import { IconCamera, IconDrop, IconEyeOff, IconPhotos, WeatherIcon } from "../components/icons";
-import { ScreensaverNowPlaying, useMedia } from "./NowPlaying";
+import { ScreensaverMusic, ScreensaverNowPlaying, useMedia } from "./NowPlaying";
 import { alertTitle, useSaverCamera } from "./SecurityAlerts";
 import { CameraVideo } from "./SecurityView";
 import { ScreensaverCountdowns } from "./Countdowns";
@@ -62,8 +62,15 @@ export function Screensaver({ onWake }: { onWake: () => void }) {
   const ongoing = (chosen ?? []).filter((e) => e.all_day ? e.start.slice(0, 10) <= t && e.end.slice(0, 10) > t : e.start <= nowS && e.end > nowS).slice(0, 3);
   const { np } = useMedia();
   const music = !!np?.show;
+  // Album art and controls take the photos' place while the speaker plays, and for a couple of minutes after a pause
+  // (so pausing doesn't flick back to photos); a camera alert still comes first.
+  const playing = np?.state === "playing" || np?.state === "buffering";
+  const playedAt = useRef(0);
+  if (playing) playedAt.current = now.getTime();
+  const fullMusic = music && settings?.screensaver_music !== "card" && (playing || now.getTime() - playedAt.current < 2 * 60_000);
   const day = weather?.daily.find((d) => d.date === t);
   const cam = useSaverCamera(); // someone at a camera: its video takes the photo's place until they've gone
+  const showMusic = fullMusic && !cam;
   const [hiding, setHiding] = useState<SlidePhoto | null>(null); // asking "hide this photo?"; the slideshow waits
   const [note, setNote] = useState<{ text: string; at: number } | null>(null);
   // Swipe left for the next photo, right for the one before; a tap (no swipe) still wakes the screen.
@@ -77,7 +84,7 @@ export function Screensaver({ onWake }: { onWake: () => void }) {
     const t0 = touch.current;
     if (!t0) return;
     const dx = e.clientX - t0.x, dy = e.clientY - t0.y;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy) && !cam && usePhotos && !hiding) {
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy) && !cam && !showMusic && usePhotos && !hiding) {
       t0.swiped = true;
       skip.current?.(dx < 0 ? 1 : -1);
     }
@@ -101,15 +108,16 @@ export function Screensaver({ onWake }: { onWake: () => void }) {
     }
   };
   return (
-    <div className="screensaver" onPointerDown={onDown} onPointerUp={onUp} onClick={onClick} onDragStart={(e) => e.preventDefault()}>
+    <div className={"screensaver" + (showMusic ? " music" : "")} onPointerDown={onDown} onPointerUp={onUp} onClick={onClick} onDragStart={(e) => e.preventDefault()}>
       {data && (usePhotos
         ? <PhotoShow key={listKey} albums={albums} seconds={seconds} paused={!!hiding} skip={skip} onFail={() => setBroken(listKey)} onShow={setShown}
             onAlbum={(name) => setAlbum({ name, at: Date.now() })} />
         : <SceneShow seconds={seconds} />)}
+      {showMusic && <ScreensaverMusic />}
       {cam && <div className="ss-cam"><CameraVideo key={cam.camera} cam={cam} width={1920} fit="contain" /></div>}
       <div className="ss-shade" />
       {cam && <div className="ss-cam-label"><span className="sec-live-dot" />{alertTitle(cam)}</div>}
-      {!cam && usePhotos && shown && (
+      {!cam && !showMusic && usePhotos && shown && (
         <div className="ss-tr">{/* the photo's details, and under them the button to hide it */}
           {settings?.photo_details !== false && <PhotoCaption photo={shown} />}
           <button className="ss-hide" aria-label="Don't show this photo again" onClick={(e) => { e.stopPropagation(); setHiding(shown); }}>
@@ -117,7 +125,7 @@ export function Screensaver({ onWake }: { onWake: () => void }) {
           </button>
         </div>
       )}
-      {!cam && usePhotos && album && !note && <AlbumToast key={album.at} name={album.name} />}
+      {!cam && !showMusic && usePhotos && album && !note && <AlbumToast key={album.at} name={album.name} />}
       {note && <AlbumToast key={note.at} name={note.text} icon={<IconEyeOff size={22} />} onDone={() => setNote(null)} />}
       {hiding && <HideConfirm photo={hiding} albums={albums} onHide={() => hide(hiding)} onCancel={() => setHiding(null)} />}
       <div className="ss-info">
@@ -130,7 +138,7 @@ export function Screensaver({ onWake }: { onWake: () => void }) {
       </div>
       <div className="ss-right">
         {ongoing.map((e) => <NowCard key={e.occurrence_id} e={e} now={now} />)}
-        {music && <ScreensaverNowPlaying onOpen={() => { go("music"); onWake(); }} />}
+        {music && !showMusic && <ScreensaverNowPlaying onOpen={() => { go("music"); onWake(); }} />}
         {settings?.screensaver_countdowns && <ScreensaverCountdowns />}
         {next && <div className="ss-next">Next: <b>{next.title}</b> at {fmtTime(next.start)}</div>}
       </div>

@@ -560,6 +560,11 @@ export function ScreensaverPanel({ onScreensaver }: { onScreensaver: () => void 
           onChange={(v) => save({ screensaver_countdowns: v === "show" }, "Change screensaver countdowns")}
           options={[{ value: "show", label: "Show" }, { value: "hide", label: "Hide" }]} />
       </div>
+      <div className="set-col"><span>While music plays on the screen's speaker</span>
+        <Segmented value={settings?.screensaver_music === "card" ? "card" : "full"}
+          onChange={(v) => save({ screensaver_music: v as "full" | "card" }, "Change screensaver music")}
+          options={[{ value: "full", label: "Album art" }, { value: "card", label: "Small card" }]} />
+      </div>
       {cfg?.configured && <HiddenPhotos />}
       <p className="muted connect-note">Places use your Home Assistant zones (like Home) when a photo was taken inside one, otherwise the town.</p>
       <p className="muted connect-note">When each screen starts the screensaver is set per screen under Screens.</p>

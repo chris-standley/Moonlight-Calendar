@@ -25,6 +25,10 @@ def apply_settings(c, body: dict) -> None:
         if not isinstance(body["screensaver_countdowns"], bool):
             raise bad("screensaver_countdowns must be a boolean")
         db.set_setting(c, "screensaver_countdowns", body["screensaver_countdowns"])
+    if "screensaver_music" in body:
+        if body["screensaver_music"] not in ("full", "card"):
+            raise bad("screensaver_music must be full or card")
+        db.set_setting(c, "screensaver_music", body["screensaver_music"])
     if "photo_details" in body:
         if not isinstance(body["photo_details"], bool):
             raise bad("photo_details must be a boolean")

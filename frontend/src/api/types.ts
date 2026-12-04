@@ -35,6 +35,8 @@ export interface Settings {
   photo_details?: boolean;
   /** Show the next two countdowns on the screensaver (default false: still text can burn in on OLED screens). */
   screensaver_countdowns?: boolean;
+  /** While this screen's speaker plays: "full" (default) album art and controls in place of the photos, or a "card" over them. */
+  screensaver_music?: "full" | "card";
   idle_minutes?: Partial<Record<Layout, number>>;
   timezone?: string;
   /** Speaker (HA media_player entity) per screen layout; "" = no Now playing card on that screen. */

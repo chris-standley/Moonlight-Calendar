@@ -270,6 +270,33 @@ function NowPlayingSheet({ onClose }: { onClose: () => void }) {
 
 /** Screensaver corner card while music plays, with the controls and volume (taps on it don't wake the screen). After
  * a pause it stays for a while so it can be resumed, then gets out of the way. */
+/** Screensaver while the screen's speaker plays (Settings > Screensaver > While music plays: Album art): the album art
+ * large over a blurred copy of itself, with the track, progress and controls. A tap away from the controls wakes the
+ * screen; the controls work without waking it. */
+export function ScreensaverMusic() {
+  const { np, at } = useMedia();
+  if (!np) return null;
+  return (
+    <div className="ss-music">
+      {np.art_url && <img className="np-backdrop" src={np.art_url} alt="" draggable={false} />}
+      <div className="ss-music-in">
+        <Art np={np} className="big" />
+        <div className="np-detail">
+          <div className="np-where"><IconMusic size={16} /> {np.name}</div>
+          <div className="np-title">{np.title ?? "Unknown track"}</div>
+          {np.artist && <div className="np-artist">{np.artist}</div>}
+          {np.album && <div className="np-album">{np.album}</div>}
+          <div className="ss-np-ctl" onClick={(e) => e.stopPropagation()}>
+            <Progress np={np} at={at} times />
+            <Transport np={np} big />
+            <Volume np={np} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ScreensaverNowPlaying({ onOpen }: { onOpen: () => void }) {
   const { np } = useMedia();
   const playing = np?.state === "playing" || np?.state === "buffering";

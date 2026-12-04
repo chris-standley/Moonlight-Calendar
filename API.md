@@ -13,7 +13,7 @@ implementation of the same contract, used for the published preview). Keep them 
 
 ## Settings
 - `GET /api/settings` -> `{family_name, week_start: "monday"|"sunday", temp_unit: "C"|"F", theme: "auto"|"light"|"dark", pin_set: bool, chore_approval: bool, timezone,
-  screensaver_seconds: int, idle_minutes: {large, compact, phone}, photo_details: bool,
+  screensaver_seconds: int, idle_minutes: {large, compact, phone}, photo_details: bool, screensaver_music: "full"|"card",
   media_players: {large, compact, phone}, screens: {large, compact, phone}, holidays: {country, subdiv},
   security: {alarm_entity?, cameras?, popup: {large, compact, phone, tv}}, energy: {entities?, battery_invert?, grid_invert?, hide?},
   voice: {pipeline, wake: {large, compact, phone}, replies}}`
@@ -24,6 +24,8 @@ implementation of the same contract, used for the published preview). Keep them 
   (default `{large: 5, compact: 3, phone: 0}`). The screensaver's photos come from Immich (see Photo screensaver).
   `theme` (default `auto`) = light or dark for every screen and the Apple apps; `auto` follows each device's own setting.
   `photo_details` (default true) = show when and where each photo was taken, small at the top right.
+  `screensaver_music` (default `"full"`) = while the screen's speaker plays, the screensaver shows the album art and
+  controls in place of the photos; `"card"` keeps the photos with a small now-playing card.
   `timezone` = household IANA zone (default `Europe/London`); synced events are converted to it.
   `media_players` = the speaker (HA `media_player.*` entity id, `""` = none) each style shows; compact defaults to
   `MOONLIGHT_MEDIA_ENTITY` if set (development), the others to none.
@@ -39,7 +41,7 @@ implementation of the same contract, used for the published preview). Keep them 
   code (`""` = whole country), e.g. `{country: "GB", subdiv: "ENG"}`, the default when the timezone is Europe/London
   (otherwise none). Dates come from the `holidays` package (see Public holidays).
 - `PATCH /api/settings` body: any of `family_name, week_start, temp_unit, theme, chore_approval, timezone,
-  screensaver_seconds, idle_minutes, photo_details, media_players, screens, weather_entity, holidays, security, energy, voice`, plus `pin` (required) -> settings.
+  screensaver_seconds, idle_minutes, photo_details, screensaver_music, media_players, screens, weather_entity, holidays, security, energy, voice`, plus `pin` (required) -> settings.
   `voice` (merged, see Voice): `pipeline` an Assist pipeline id or `""` (Home Assistant's preferred one), `wake:
   {large?, compact?, phone?: bool}` (default all off), `replies`: `screen` (default) | `speaker` | `none`, `mic:
   {echo?, noise?, auto_gain?: bool, target_db?: -40..-6, gain_max_db?: 0..40}` (how screens capture the microphone:

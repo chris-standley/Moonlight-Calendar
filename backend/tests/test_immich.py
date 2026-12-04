@@ -614,3 +614,10 @@ def test_hide_photo_takes_it_out_of_every_album(client, fake):
     rest = client.get("/api/immich/hidden?limit=2&offset=2").json()["photos"]
     assert len(first) == 2 and len(rest) == 1 and rest[0]["id"] == one["id"]
     assert client.get("/api/immich/hidden?limit=501").status_code == 400
+
+
+def test_screensaver_music_setting(client):
+    assert client.get("/api/settings").json()["screensaver_music"] == "full"
+    r = client.patch("/api/settings", json={"pin": PIN, "screensaver_music": "card"})
+    assert r.status_code == 200 and r.json()["screensaver_music"] == "card"
+    assert client.patch("/api/settings", json={"pin": PIN, "screensaver_music": "big"}).status_code == 400
