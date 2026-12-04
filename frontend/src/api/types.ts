@@ -93,7 +93,8 @@ export const SECTIONS: Section[] = ["today", "calendar", "chores", "rewards", "m
 /** `bar`: up to four tabs kept in the bottom bar of a compact screen stood upright, the rest under More (unset = the menu's first four). */
 /** `top_bar`: false hides the clock and weather bar along the top (the small style starts without it). */
 /** `menu_right`: the menu down the right-hand side instead of the left (landscape). */
-export interface ScreenSetup { start: Section; sections: Section[]; bar?: BarTab[] | null; top_bar?: boolean; menu_right?: boolean }
+/** `ha_header`: false hides Home Assistant's own header (menu button and "Moonlight") above Moonlight opened from its sidebar. */
+export interface ScreenSetup { start: Section; sections: Section[]; bar?: BarTab[] | null; top_bar?: boolean; menu_right?: boolean; ha_header?: boolean }
 export type BarTab = Section | "music" | "settings";
 export const BAR_MAX = 4;
 export const DEFAULT_SCREENS: Record<Layout, ScreenSetup> = {
@@ -265,7 +266,7 @@ export interface Display {
  *  (Kiosk Satellite's select.<kiosk>_camera_view): cameras open there instead of in Moonlight ("" = in Moonlight). */
 export interface DisplaySetup {
   start: Section; sections: Section[]; speaker: string; idle_minutes: number; bar?: BarTab[] | null;
-  top_bar?: boolean; menu_right?: boolean; camera_viewer?: string;
+  top_bar?: boolean; menu_right?: boolean; ha_header?: boolean; camera_viewer?: string;
 }
 export interface DisplayPatch { pin: string; name?: string; layout?: Layout; setup?: Partial<DisplaySetup> | null }
 export const DEFAULT_IDLE: Record<Layout, number> = { large: 5, compact: 3, small: 3, phone: 0 };
