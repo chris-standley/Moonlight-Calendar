@@ -33,6 +33,20 @@ BAR_MAX = 4
 CAMERA_VIEWER_RE = re.compile(r"^select\.[a-z0-9_]+$")
 # A kiosk app's own voice assistant, started as if its wake word fired (Kiosk Satellite: esphome.<kiosk>_vs_wake).
 KIOSK_ASSIST_RE = re.compile(r"^esphome\.[a-z0-9_]+_vs_wake$")
+# Today's side column (setup `today`): which cards, in order; whose tasks; and shortcut buttons.
+TODAY_CARDS = ("meals", "tasks", "music", "list", "shortcuts")
+SHORTCUT_ENTITY_RE = re.compile(r"^(light|switch|fan|input_boolean|script|scene|button|input_button)\.[a-z0-9_]+$")
+ANNOUNCE_TARGET_RE = re.compile(r"^(assist_satellite|media_player)\.[a-z0-9_]+$")
+SHORTCUT_ID_RE = re.compile(r"^[a-z0-9]{1,16}$")
+MAX_SHORTCUTS = 12
+
+
+def default_today(layout: str) -> dict:
+    """Today as it always was: meals and the children's tasks, then (compact screens) what's playing and the shopping
+    list; a small screen has room for the first two."""
+    cards = {"large": ["meals", "tasks", "list"], "phone": ["meals", "tasks", "list"], "small": ["meals", "tasks"]}.get(
+        layout, ["meals", "tasks", "music", "list"])
+    return {"cards": cards, "tasks_people": [], "shortcuts": []}
 SERVICE = "service"  # a non-screen client, e.g. the Home Assistant integration
 APP = "app"  # the iPhone and iPad app
 NOT_SCREENS = (SERVICE, APP)
@@ -57,7 +71,7 @@ def style_setup(c, layout: str) -> dict:
            "idle_minutes": idle.get(layout, db.DEFAULT_SETTINGS["idle_minutes"][layout]),
            "top_bar": s.get("top_bar", True) is not False, "menu_right": s.get("menu_right") is True,
            "ha_header": s.get("ha_header", True) is not False, "settings_tab": s.get("settings_tab", True) is not False,
-           "camera_viewer": "", "kiosk_assist": ""}
+           "camera_viewer": "", "kiosk_assist": "", "today": default_today(layout)}
     if s.get("bar"):
         out["bar"] = list(s["bar"])  # unset = the menu's first four
     return out
@@ -202,7 +216,7 @@ async def claim_this_device(request: Request, body: dict = Body(...)):
 @router.patch("/displays/{display_id}")
 async def update(display_id: str, request: Request, body: dict = Body(...)):
     """Change a paired screen: `{pin, name?, layout?, setup?}`. `setup` is `{start?, sections?, speaker?,
-    idle_minutes?, bar?, top_bar?, menu_right?, ha_header?, settings_tab?, camera_viewer?, kiosk_assist?}` merged into its own setup, or `null` to follow its style again."""
+    idle_minutes?, bar?, top_bar?, menu_right?, ha_header?, settings_tab?, camera_viewer?, kiosk_assist?, today?}` merged into its own setup, or `null` to follow its style again."""
     body = body_dict(body)
     with db.connect() as c:
         require_pin(c, body.get("pin"))
@@ -270,6 +284,8 @@ def _check_setup(c, layout: str, s: dict) -> dict:
             if not isinstance(v, str) or (v.strip() and not CAMERA_VIEWER_RE.match(v.strip())):
                 raise bad("setup.camera_viewer must be a select entity id (a kiosk's camera view) or empty")
             out[k] = v.strip()
+        elif k == "today":
+            out[k] = check_today(c, layout, v)
         elif k == "kiosk_assist":
             v = "" if v is None else v
             if not isinstance(v, str) or (v.strip() and not KIOSK_ASSIST_RE.match(v.strip())):
@@ -280,6 +296,74 @@ def _check_setup(c, layout: str, s: dict) -> dict:
     sections = out.get("sections", base["sections"])
     if out.get("start", base["start"]) not in sections:
         out["start"] = sections[0]
+    return out
+
+
+def check_today(c, layout: str, v) -> dict:
+    """setup.today: {cards?, tasks_people?, shortcuts?}; anything not given is as it always was."""
+    if v is None:
+        return default_today(layout)
+    if not isinstance(v, dict):
+        raise bad("setup.today must be an object like {\"cards\": [\"tasks\", \"shortcuts\"]}")
+    out = default_today(layout)
+    for k in v:
+        if k not in out:
+            raise bad(f"Unknown setup.today field {k}")
+    if "cards" in v:
+        cards = v["cards"]
+        if not isinstance(cards, list) or any(x not in TODAY_CARDS for x in cards):
+            raise bad("setup.today.cards must be a list of " + ", ".join(TODAY_CARDS))
+        out["cards"] = list(dict.fromkeys(cards))
+    if "tasks_people" in v:
+        ids = v["tasks_people"]
+        if not isinstance(ids, list) or any(not isinstance(x, str) for x in ids):
+            raise bad("setup.today.tasks_people must be a list of person ids (empty: the children)")
+        known = {r["id"] for r in c.execute("SELECT id FROM people").fetchall()}
+        missing = [x for x in ids if x not in known]
+        if missing:
+            raise bad(f"No such person: {missing[0]}")
+        out["tasks_people"] = list(dict.fromkeys(ids))
+    if "shortcuts" in v:
+        out["shortcuts"] = check_shortcuts(v["shortcuts"])
+    return out
+
+
+def check_shortcuts(items) -> list[dict]:
+    """Shortcut buttons: {id?, label, emoji?, kind: "toggle", entity_id} turns a light, switch, script or scene on and
+    off (or runs it); {id?, label, emoji?, kind: "announce", targets} asks for a message and says it on those speakers."""
+    if not isinstance(items, list) or len(items) > MAX_SHORTCUTS:
+        raise bad(f"setup.today.shortcuts must be a list of up to {MAX_SHORTCUTS}")
+    out, seen = [], set()
+    for i, it in enumerate(items):
+        f = f"setup.today.shortcuts[{i}]"
+        if not isinstance(it, dict):
+            raise bad(f"{f} must be an object")
+        label = it.get("label")
+        if not isinstance(label, str) or not label.strip() or len(label.strip()) > 30:
+            raise bad(f"{f}.label must be 1 to 30 characters")
+        emoji = it.get("emoji") or ""
+        if not isinstance(emoji, str) or len(emoji) > 8:
+            raise bad(f"{f}.emoji must be up to 8 characters")
+        sid = it.get("id")
+        if not (isinstance(sid, str) and SHORTCUT_ID_RE.match(sid)) or sid in seen:
+            sid = secrets.token_hex(4)
+        seen.add(sid)
+        kind = it.get("kind")
+        sc = {"id": sid, "label": label.strip(), "emoji": emoji.strip(), "kind": kind}
+        if kind == "toggle":
+            ent = it.get("entity_id")
+            if not isinstance(ent, str) or not SHORTCUT_ENTITY_RE.match(ent.strip()):
+                raise bad(f"{f}.entity_id must be a light, switch, fan, input_boolean, script, scene or button")
+            sc["entity_id"] = ent.strip()
+        elif kind == "announce":
+            targets = it.get("targets")
+            if (not isinstance(targets, list) or not targets or len(targets) > 10
+                    or any(not isinstance(t, str) or not ANNOUNCE_TARGET_RE.match(t) for t in targets)):
+                raise bad(f"{f}.targets must list 1 to 10 assist_satellite or media_player entities")
+            sc["targets"] = list(dict.fromkeys(targets))
+        else:
+            raise bad(f"{f}.kind must be toggle or announce")
+        out.append(sc)
     return out
 
 

@@ -48,7 +48,7 @@ struct MainTabs: View {
         TabView {
             Tab("Today", systemImage: "sun.horizon") { TodayView() }
             Tab("Calendar", systemImage: "calendar") { CalendarView() }
-            Tab("Chores", systemImage: "checkmark.circle") { ChoresView() }
+            Tab("Tasks", systemImage: "checkmark.circle") { ChoresView() }
             Tab("Rewards", systemImage: "star") { RewardsView() }
             Tab("Meals", systemImage: "fork.knife") { MealsView() }
             Tab("Lists", systemImage: "list.bullet") { ListsView() }

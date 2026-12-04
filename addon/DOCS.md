@@ -12,7 +12,7 @@ New versions show up as an update on the app page.
 
 ## Options
 
-- `demo` (default `true`): seed the demo family (people, events, chores, lists, meals) into an **empty** database
+- `demo` (default `true`): seed the demo family (people, events, tasks, lists, meals) into an **empty** database
   on first start. Turn it off before the first start for a blank household; it does nothing once data exists.
 - `require_pairing` (default `true`): wall screens on port 8091 must be paired before they can use Moonlight.
   Moonlight in the Home Assistant sidebar is always signed in.
@@ -56,6 +56,12 @@ view named like it, else the overview.)
 On a small kiosk you can leave Settings out of the menu ("Settings in the menu"): hold the menu for a moment to open
 it. On a Kiosk Satellite kiosk, "Assist button" makes the microphone button start Kiosk Satellite's own assistant,
 which already holds the microphone for its wake word.
+
+Each screen chooses what sits beside "Coming up" on Today (Settings > Screens > the screen > Today): meals, tasks,
+what's playing, the shopping list and shortcuts, in any order, and whose tasks (the children to start with, or chosen
+people, adults too). Shortcuts are buttons for lights, switches, fans, scripts and scenes in Home Assistant (a light's
+button lights up while it's on), or an announcement: tap it, type the message, and it's said on the chosen voice
+satellites (like an Echo running Home Assistant's voice) and speakers.
 
 Opened from Home Assistant's sidebar on a kiosk, Moonlight sits under Home Assistant's own header (its menu button
 and "Moonlight"). Turn off "Home Assistant's header" for that screen to give Moonlight the whole page.
@@ -250,8 +256,8 @@ slower, and can't see Moonlight):
 - **Screens:** "show the calendar", "go to music", "open the shopping list" (sections this screen has).
 - **Music** on the screen's speaker: "pause", "play", "skip", "previous song", "turn it up", "volume to 4",
   "what's playing?", "play Fleetwood Mac" (Music Assistant speakers search for it).
-- **Chores:** "tick off Tom's teeth", "Amy has done her bed", "mark reading as done" (today's chores; name the
-  person when two have the same chore). "Tick off milk" ticks off a list item.
+- **Tasks:** "tick off Tom's teeth", "Amy has done her bed", "mark reading as done" (today's tasks; name the
+  person when two have the same task). "Tick off milk" ticks off a list item.
 - **Lists:** "add milk to the shopping list", "put eggs, bread on the list" (a list Moonlight hasn't got goes on to
   Home Assistant, which may have one).
 - **Calendar:** "add dentist to the calendar tomorrow at half past 3 for Tom", "add an event called bin day on
@@ -297,10 +303,10 @@ publishing. Treat the link like a password.
 
 Settings > Calendars > Home Assistant shows one of Home Assistant's own calendars (bin collections, Workday,
 energy saving sessions), read-only and refreshed every 15 minutes. Pick everyone as its people for household
-things like bin day. To turn calendar events or appliances into chores (bins out the night before, empty the
+things like bin day. To turn calendar events or appliances into tasks (bins out the night before, empty the
 dishwasher when it finishes), use the Moonlight integration's `moonlight.add_chore` action in an automation.
 
-Repeating events and chores can repeat on chosen days (tap the days under Weekly or Chosen days) and can skip
+Repeating events and tasks can repeat on chosen days (tap the days under Weekly or Chosen days) and can skip
 public holidays. Pick the country and region in Settings > Display > Public holidays (England's bank holidays
 until you choose, when Home Assistant's timezone is Europe/London). Skipped dates are written to iCloud too, so
 the event is also missing on those days on phones.

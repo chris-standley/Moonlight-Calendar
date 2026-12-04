@@ -162,7 +162,7 @@ function SampleDataPanel() {
     <section className="panel">
       <h2 className="panel-title">Sample data</h2>
       <p className="muted connect-note">
-        Moonlight started with a pretend family's events, chores, stars, rewards, list items, recipes and meals.
+        Moonlight started with a pretend family's events, tasks, stars, rewards, list items, recipes and meals.
         {" "}{data.remaining} of them are still here. Removing them keeps everything you added yourself.
       </p>
       <div className="set-row"><span>Sample family</span><button className="btn ghost danger small" onClick={remove}>Remove sample data</button></div>

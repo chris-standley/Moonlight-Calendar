@@ -85,7 +85,7 @@ enum Reminders {
         }
         guard !left.isEmpty else { return [] }
         let content = UNMutableNotificationContent()
-        content.title = "Chores left today"
+        content.title = "Tasks left today"
         content.body = left.joined(separator: ", ")
         content.sound = .default
         content.threadIdentifier = "chores"

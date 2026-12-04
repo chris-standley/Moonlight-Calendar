@@ -274,6 +274,23 @@ export interface DisplaySetup {
   top_bar?: boolean; menu_right?: boolean; ha_header?: boolean; settings_tab?: boolean; camera_viewer?: string;
   /** A kiosk app's own voice assistant (Kiosk Satellite's esphome.<kiosk>_vs_wake): the Assist button starts it. */
   kiosk_assist?: string;
+  /** Today's side column on this screen. */
+  today?: TodaySetup;
+}
+/** Today's side column: which cards, in order (none = just what's coming up), whose tasks (none = the children)
+ * and shortcut buttons. */
+export type TodayCard = "meals" | "tasks" | "music" | "list" | "shortcuts";
+export const TODAY_CARDS: TodayCard[] = ["meals", "tasks", "music", "list", "shortcuts"];
+export const TODAY_CARD_LABEL: Record<TodayCard, string> = { meals: "Meals", tasks: "Tasks", music: "Now playing", list: "Shopping list", shortcuts: "Shortcuts" };
+export interface TodaySetup { cards: TodayCard[]; tasks_people: string[]; shortcuts: Shortcut[] }
+/** A button on Today: `toggle` switches a light, switch or fan (runs a script, scene or button); `announce` asks
+ * for a message and says it on the `targets` (assist satellites or speakers). */
+export interface Shortcut { id: string; label: string; emoji: string; kind: "toggle" | "announce"; entity_id?: string; targets?: string[] }
+export interface ShortcutState extends Shortcut { state: string | null }
+export interface ShortcutEntity { entity_id: string; name: string; state: string | null }
+export function defaultToday(layout: Layout): TodaySetup {
+  const cards: TodayCard[] = layout === "large" || layout === "phone" ? ["meals", "tasks", "list"] : layout === "small" ? ["meals", "tasks"] : ["meals", "tasks", "music", "list"];
+  return { cards, tasks_people: [], shortcuts: [] };
 }
 export interface DisplayPatch { pin: string; name?: string; layout?: Layout; setup?: Partial<DisplaySetup> | null }
 export const DEFAULT_IDLE: Record<Layout, number> = { large: 5, compact: 3, small: 3, phone: 0 };
@@ -768,6 +785,11 @@ export interface Api {
   kioskAssistants(): Promise<{ action: string; name: string }[]>;
   /** Start this screen's kiosk assistant listening (setup `kiosk_assist`). */
   kioskWake(): Promise<void>;
+  /** This screen's shortcut buttons on Today, with their lights' states. */
+  shortcuts(): Promise<ShortcutState[]>;
+  runShortcut(id: string, message?: string): Promise<{ ok: boolean; failed: string[] }>;
+  /** For Settings > Screens > Today: what a shortcut can switch, and the speakers an announcement can go to. */
+  shortcutEntities(): Promise<{ toggles: ShortcutEntity[]; speakers: ShortcutEntity[] }>;
   voice(layout: Layout, onEvent: (e: VoiceEvent) => void): VoiceLink;
   resetDemo?(): Promise<void>;
 }

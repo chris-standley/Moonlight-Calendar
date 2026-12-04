@@ -23,7 +23,7 @@ struct ChoresScreen: View {
         let day = date ?? d.today
         Page(title: d.relative(day)) { room in
             if model.people.isEmpty {
-                EmptyHint(text: "Add your family in Settings › Family to start a chore chart.").padding(.top, 40)
+                EmptyHint(text: "Add your family in Settings › Family to start a task chart.").padding(.top, 40)
             } else if room == .narrow {
                 narrow(day: day)
             } else {
@@ -35,7 +35,7 @@ struct ChoresScreen: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Button { editing = ChoreEdit(chore: nil, personId: focus) } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("New chore")
+                    .accessibilityLabel("New task")
             }
         }
         .overlay { if let celebrating { CelebrationBurst(person: celebrating) } }
@@ -65,7 +65,7 @@ struct ChoresScreen: View {
             ForEach(model.people.filter { focus == nil || $0.id == focus }) { p in
                 let mine = mineSorted(p)
                 Section {
-                    if mine.isEmpty { Text("No chores").foregroundStyle(Theme.muted) }
+                    if mine.isEmpty { Text("No tasks").foregroundStyle(Theme.muted) }
                     ForEach(mine) { c in
                         row(c, person: p, day: day)
                             .swipeActions(edge: .trailing) {
@@ -128,7 +128,7 @@ struct ChoresScreen: View {
             header(p, mine: mine)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    if mine.isEmpty { EmptyHint(text: "No chores") }
+                    if mine.isEmpty { EmptyHint(text: "No tasks") }
                     ForEach(TimeOfDay.allCases, id: \.self) { tod in
                         let group = mine.filter { $0.time_of_day == tod.rawValue }
                         if !group.isEmpty {
@@ -302,7 +302,7 @@ struct ChoreEditor: View {
                     HStack {
                         TextField("🧹", text: $emoji).frame(width: 44).font(.system(size: 28))
                             .onChange(of: emoji) { if emoji.count > 1 { emoji = String(emoji.suffix(1)) } }
-                        TextField("Chore", text: $title).font(Theme.text(.headline))
+                        TextField("Task", text: $title).font(Theme.text(.headline))
                     }
                 }
                 Section {
@@ -346,7 +346,7 @@ struct ChoreEditor: View {
                 }
                 if let error { Text(error).foregroundStyle(Theme.danger) }
             }
-            .navigationTitle(chore == nil ? "New chore" : "Edit chore")
+            .navigationTitle(chore == nil ? "New task" : "Edit task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

@@ -4,7 +4,7 @@ import {
   AlarmState, Api, ApiError, PopupTarget, SecurityAlert, SecurityCamera, SecurityOptions, SecurityOverview, SecuritySensor, SecuritySettings, Topic,
 } from "./types";
 
-type Extras = Pick<Api, "security" | "securityAlerts" | "securityOptions" | "testSecurityAlert" | "setAlarm" | "cameraViewers" | "openInViewer" | "kioskAssistants" | "kioskWake">;
+type Extras = Pick<Api, "security" | "securityAlerts" | "securityOptions" | "testSecurityAlert" | "setAlarm" | "cameraViewers" | "openInViewer" | "kioskAssistants" | "kioskWake" | "shortcuts" | "runShortcut" | "shortcutEntities">;
 const ALARM_LABEL: Record<string, string> = {
   disarmed: "Disarmed", arming: "Arming", armed_away: "Armed away", armed_home: "Armed home", armed_night: "Armed night",
   armed_vacation: "Armed vacation",
@@ -100,6 +100,14 @@ export function demoSecurity(emit: (...t: Topic[]) => void, settings: () => Secu
     },
     async kioskAssistants() { return [{ action: "esphome.ks_echo_show_5_vs_wake", name: "ks echo show 5" }]; },
     async kioskWake() { /* the kiosk listens; nothing to show here */ },
+    async shortcuts() { return []; }, // the demo isn't a paired screen
+    async runShortcut() { return { ok: true, failed: [] }; },
+    async shortcutEntities() {
+      return {
+        toggles: [{ entity_id: "light.office", name: "Office light", state: "off" }, { entity_id: "script.movie_time", name: "Movie time", state: "off" }],
+        speakers: [{ entity_id: "assist_satellite.kitchen_echo_dot", name: "Kitchen Echo Dot", state: "idle" }, { entity_id: "media_player.kitchen", name: "Kitchen", state: "idle" }],
+      };
+    },
     async cameraViewers() {
       return [{ entity_id: "select.office_echo_show_5_camera_view", name: "Echo Show 5 Camera view", options: ["Closed", "Overview", "Front door", "Driveway"] }];
     },

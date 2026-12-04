@@ -1669,11 +1669,15 @@ label.btn.disabled { opacity: 0.6; pointer-events: none; }
   grid-template-areas: "agenda agenda" "meals music" "chores list"; }
 .layout-compact.portrait .today-mid, .layout-compact.portrait .today-right { display: contents; }
 .layout-compact.portrait .today-view .agenda { grid-area: agenda; }
-.layout-compact.portrait .today-mid > .panel:first-child { grid-area: meals; }
-.layout-compact.portrait .today-mid > .panel:last-child { grid-area: chores; flex: none; overflow-y: auto; scrollbar-width: none; }
+.layout-compact.portrait .today-view .tc-meals { grid-area: meals; }
+.layout-compact.portrait .today-view .tc-tasks { grid-area: chores; flex: none; overflow-y: auto; scrollbar-width: none; }
 .layout-compact.portrait .today-view .np-card { grid-area: music; }
-.layout-compact.portrait .today-right > .panel:last-child { grid-area: list; flex: none; }
-.layout-compact.portrait .today-view:not(:has(.np-card)) .today-mid > .panel:first-child { grid-column: 1 / -1; }
+.layout-compact.portrait .today-view .tc-list { grid-area: list; flex: none; }
+.layout-compact.portrait .today-view:not(:has(.np-card)) .tc-meals { grid-column: 1 / -1; }
+/* Cards of its own (shortcuts, or a different choice): the agenda on top, then the cards two abreast in order */
+.layout-compact.portrait .today-view:has(.tc-shortcuts), .layout-compact.portrait .today-view.custom { grid-template-areas: none; grid-template-rows: minmax(0, 1.2fr); grid-auto-rows: minmax(0, 1fr); }
+.layout-compact.portrait .today-view:has(.tc-shortcuts) .agenda, .layout-compact.portrait .today-view.custom .agenda { grid-area: auto; grid-column: 1 / -1; }
+.layout-compact.portrait .today-view:has(.tc-shortcuts) > * > *, .layout-compact.portrait .today-view.custom > * > * { grid-area: auto !important; grid-column: auto !important; }
 .layout-compact.portrait .tm-next { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Chores and rewards: up to two people side by side, more scroll sideways */
 .layout-compact.portrait .chore-cols, .layout-compact.portrait .reward-cols { grid-template-columns: none; grid-auto-flow: column;
@@ -1887,6 +1891,9 @@ label.btn.disabled { opacity: 0.6; pointer-events: none; }
 
 /* ---- small: a 5.5in landscape kiosk (960x480), laid out as a short compact screen with tighter sections */
 .layout-compact.small .rail { justify-content: flex-start; padding-top: 0.5rem; }
+/* The logo (and clock) stay at the top; the menu items sit in the middle of what is left. */
+.layout-compact.small .rail > .rail-item:first-of-type { margin-top: auto; }
+.layout-compact.small .rail > .rail-item:last-of-type { margin-bottom: auto; }
 .small .rail-item { padding: 0.28rem 0.1rem 0.24rem; }
 /* Today: what's coming up, meals and chores; the shopping list has its own section. */
 .small .today-view { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
@@ -1935,3 +1942,23 @@ label.btn.disabled { opacity: 0.6; pointer-events: none; }
 .layout-compact.portrait .ss-music .np-art.big, .layout-phone .ss-music .np-art.big { width: min(80cqw, 40cqh); }
 .layout-compact.portrait .ss-music .np-detail, .layout-phone .ss-music .np-detail { width: 100%; max-width: 32rem; }
 .layout-compact.portrait .screensaver.music .ss-info, .layout-phone .screensaver.music .ss-info { left: 1.4rem; }
+
+/* ---- Today: fewer cards (Settings › Screens › Today), and shortcut buttons */
+.app:not(.layout-phone):not(.portrait) .today-view.cols-2 { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.app:not(.layout-phone):not(.portrait) .today-view.cols-1 { grid-template-columns: minmax(0, 1fr); }
+.sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.55rem; overflow-y: auto; scrollbar-width: none; }
+.sc-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; min-height: 4.6rem; padding: 0.6rem 0.4rem;
+  border-radius: var(--radius); background: var(--surface-2); color: var(--text); font-weight: 800; text-align: center; transition: background 0.2s; }
+.sc-btn.on { background: #FFE7A3; color: #3a2d00; }
+.sc-btn:active { transform: scale(0.97); }
+.sc-btn:disabled { opacity: 0.6; }
+.sc-emoji { font-size: 1.6rem; line-height: 1; }
+.sc-label { font-size: 0.92rem; line-height: 1.15; }
+.small .sc-grid { grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: 0.4rem; }
+.small .sc-btn { min-height: 3.6rem; padding: 0.4rem 0.3rem; }
+.small .sc-emoji { font-size: 1.3rem; }
+.small .sc-label { font-size: 0.8rem; }
+.today-card-ctl { display: inline-flex; align-items: center; gap: 0.4rem; }
+.add-shortcut { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem; border-radius: 0.9rem; border: 1.5px dashed var(--line); }
+.add-shortcut-row { display: flex; gap: 0.5rem; align-items: center; }
+.add-shortcut-row .input:nth-child(2) { flex: 1; }

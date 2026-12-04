@@ -76,7 +76,7 @@ struct ReminderSettings: View {
                     LabeledContent("For", value: whose)
                 }
             }
-            Toggle("Chores left in the evening", isOn: $chores)
+            Toggle("Tasks left in the evening", isOn: $chores)
             if chores {
                 DatePicker("At", selection: choresTime, displayedComponents: .hourAndMinute)
             }

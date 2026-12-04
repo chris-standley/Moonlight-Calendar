@@ -17,7 +17,7 @@ struct RewardsScreen: View {
         Page(title: "Rewards") { _ in
             ScrollView {
                 if model.kids.isEmpty {
-                    EmptyHint(text: "Children earn stars for chores and spend them here. Add a child in Settings › Family.").padding(.top, 40)
+                    EmptyHint(text: "Children earn stars for tasks and spend them here. Add a child in Settings › Family.").padding(.top, 40)
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 16, alignment: .top)], spacing: 16) {
                     ForEach(model.kids) { kidCard($0) }

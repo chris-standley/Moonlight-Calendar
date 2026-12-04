@@ -37,7 +37,7 @@ struct ChoresView: View {
 
             if people.isEmpty {
                 FamilyPrompt(text: model.people.isEmpty
-                             ? "Add your family in Moonlight Settings › Family to start a chore chart."
+                             ? "Add your family in Moonlight Settings › Family to start a task chart."
                              : "Add a child in Moonlight Settings › Family to give them chores.")
             } else {
                 HStack(alignment: .top, spacing: 20) {
@@ -80,7 +80,7 @@ struct ChoresView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if mine.isEmpty { EmptyNote(text: "No chores") }
+                    if mine.isEmpty { EmptyNote(text: "No tasks") }
                     ForEach(TimeOfDay.allCases, id: \.self) { tod in
                         let group = mine.filter { $0.time_of_day == tod.rawValue }
                         if !group.isEmpty {

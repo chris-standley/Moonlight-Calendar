@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ApiError, BAR_MAX, BarTab, CameraViewer, DEFAULT_IDLE, DEFAULT_SCREENS, Display, DisplaySetup, ImmichAlbum, ImmichConfig, ImmichMode, Layout, MediaPlayerOption, SECTIONS, STYLE_LABEL,
-  Section, Settings,
+  Section, Settings, Shortcut, ShortcutEntity, TODAY_CARDS, TODAY_CARD_LABEL, TodayCard, TodaySetup, defaultToday,
 } from "../api/types";
 import { useApp, useData, useNow } from "../state";
 import { Segmented, Sheet } from "../components/ui";
@@ -26,7 +26,7 @@ const STYLES: { layout: Layout; note: string }[] = [
   { layout: "phone", note: "Held in the hand" },
 ];
 const SECTION_LABEL: Record<Section, string> = {
-  today: "Today", calendar: "Calendar", chores: "Chores", rewards: "Rewards", meals: "Meals", recipes: "Recipes", lists: "Lists", nursery: "Nursery", security: "Security", energy: "Energy",
+  today: "Today", calendar: "Calendar", chores: "Tasks", rewards: "Rewards", meals: "Meals", recipes: "Recipes", lists: "Lists", nursery: "Nursery", security: "Security", energy: "Energy",
 };
 const TAB_LABEL: Record<BarTab, string> = { ...SECTION_LABEL, music: "Music", settings: "Settings" };
 /** The menu's order, with Music (there whenever the screen has a speaker) after Lists. */
@@ -199,6 +199,8 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
   const [haHeader, setHaHeader] = useState(initial.ha_header !== false);
   const [settingsTab, setSettingsTab] = useState(initial.settings_tab !== false);
   const [kioskAssist, setKioskAssist] = useState(initial.kiosk_assist ?? "");
+  const initialToday = initial.today ?? defaultToday(initialLayout);
+  const [today, setToday] = useState<TodaySetup>(initialToday);
   const [kiosks, setKiosks] = useState<{ action: string; name: string }[] | null>(null);
   useEffect(() => {
     if (display) api.kioskAssistants().then(setKiosks).catch(() => setKiosks([]));
@@ -216,11 +218,11 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
   const menu = MENU_ORDER.filter((x) => x === "settings" || (x === "music" ? !!speaker : shown.includes(x)));
   const inBar = bar ? menu.filter((x) => bar.includes(x)) : menu.slice(0, BAR_MAX);
   const setup: DisplaySetup = { sections: shown, start: opensOn, speaker, idle_minutes: idle, bar: bar && inBar, top_bar: topBar,
-    menu_right: menuRight, ha_header: haHeader, settings_tab: settingsTab, ...(display ? { camera_viewer: viewer, kiosk_assist: kioskAssist } : {}) };
+    menu_right: menuRight, ha_header: haHeader, settings_tab: settingsTab, ...(display ? { camera_viewer: viewer, kiosk_assist: kioskAssist, today } : {}) };
   const changed = JSON.stringify(setup) !== JSON.stringify({ sections: initial.sections, start: initial.start, speaker: initial.speaker,
     idle_minutes: initial.idle_minutes, bar: initial.bar?.length ? menu.filter((x) => initial.bar!.includes(x)) : null, top_bar: initialTop,
     menu_right: !!initial.menu_right, ha_header: initial.ha_header !== false, settings_tab: initial.settings_tab !== false,
-    ...(display ? { camera_viewer: initial.camera_viewer ?? "", kiosk_assist: initial.kiosk_assist ?? "" } : {}) });
+    ...(display ? { camera_viewer: initial.camera_viewer ?? "", kiosk_assist: initial.kiosk_assist ?? "", today: initialToday } : {}) });
   const title = display ? display.name : `${STYLE_LABEL[initialLayout]} screens`;
   function toggleBar(x: BarTab) {
     if (inBar.includes(x)) { const next = inBar.filter((y) => y !== x); setBar(next.length ? next : null); }
@@ -362,6 +364,7 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
             ))}
           </div>
         </>)}
+        {display && shown.includes("today") && <TodayEditor value={today} onChange={setToday} />}
         <label className="field-label">Speaker</label>
         <p className="muted connect-note">{SPEAKER_WHERE[layout]}. Speakers come from Home Assistant; with Music Assistant, Sonos and others appear here.</p>
         {playersError && <div className="form-error">{playersError}</div>}
@@ -381,6 +384,121 @@ function SetupSheet({ display, layout: initialLayout, players, playersError, onC
         <Segmented value={String(idle)} options={IDLE_OPTS} onChange={(v) => setIdle(Number(v))} />
       </div>
     </Sheet>
+  );
+}
+
+/** Settings › Screens › (a screen) › Today: the cards beside what's coming up, whose tasks, and shortcut buttons. */
+function TodayEditor({ value, onChange }: { value: TodaySetup; onChange: (v: TodaySetup) => void }) {
+  const { api, people } = useApp();
+  const on = value.cards;
+  const off = TODAY_CARDS.filter((c) => !on.includes(c));
+  const [ents, setEnts] = useState<{ toggles: ShortcutEntity[]; speakers: ShortcutEntity[] } | null>(null);
+  const [entsError, setEntsError] = useState("");
+  const wantsEnts = on.includes("shortcuts");
+  useEffect(() => {
+    if (wantsEnts && !ents) api.shortcutEntities().then(setEnts).catch((e) => setEntsError(e instanceof ApiError ? e.message : "Couldn't ask Home Assistant"));
+  }, [api, wantsEnts, ents]);
+  const set = (patch: Partial<TodaySetup>) => onChange({ ...value, ...patch });
+  function move(c: TodayCard, by: number) {
+    const i = on.indexOf(c), j = i + by;
+    if (j < 0 || j >= on.length) return;
+    const next = [...on]; [next[i], next[j]] = [next[j], next[i]];
+    set({ cards: next });
+  }
+  const whose = value.tasks_people;
+  return (<>
+    <label className="field-label">Today</label>
+    <p className="muted connect-note">What sits beside "Coming up" on Today, in this order.</p>
+    <div className="section-toggles">
+      {[...on, ...off].map((c) => (
+        <div key={c} className="set-row"><span>{TODAY_CARD_LABEL[c]}</span>
+          <span className="today-card-ctl">
+            {on.includes(c) && <>
+              <button type="button" className="np-btn small" aria-label={`Move ${TODAY_CARD_LABEL[c]} up`} disabled={on.indexOf(c) === 0} onClick={() => move(c, -1)}>↑</button>
+              <button type="button" className="np-btn small" aria-label={`Move ${TODAY_CARD_LABEL[c]} down`} disabled={on.indexOf(c) === on.length - 1} onClick={() => move(c, 1)}>↓</button>
+            </>}
+            <button className={"toggle" + (on.includes(c) ? " on" : "")} aria-pressed={on.includes(c)} aria-label={`Show ${TODAY_CARD_LABEL[c]}`}
+              onClick={() => set({ cards: on.includes(c) ? on.filter((x) => x !== c) : [...on, c] })}><span /></button>
+          </span>
+        </div>
+      ))}
+    </div>
+    {on.includes("tasks") && people.length > 0 && (<>
+      <label className="field-label">Whose tasks</label>
+      <div className="chip-row">
+        <button type="button" className={"chip-btn" + (whose.length === 0 ? " on" : "")} onClick={() => set({ tasks_people: [] })}>The children</button>
+        {people.map((p) => (
+          <button key={p.id} type="button" className={"chip-btn" + (whose.includes(p.id) ? " on" : "")}
+            onClick={() => set({ tasks_people: whose.includes(p.id) ? whose.filter((x) => x !== p.id) : [...whose, p.id] })}>{p.name}</button>
+        ))}
+      </div>
+    </>)}
+    {on.includes("shortcuts") && (<>
+      <label className="field-label">Shortcuts</label>
+      {value.shortcuts.length === 0 && <p className="muted connect-note">Buttons for lights, switches, scripts and scenes in Home Assistant, or to announce something on your speakers.</p>}
+      <div className="player-list">
+        {value.shortcuts.map((sc, i) => (
+          <div key={sc.id} className="player-row">
+            <span className="sc-emoji">{sc.emoji || (sc.kind === "announce" ? "📢" : "💡")}</span>
+            <span className="player-main"><b>{sc.label}</b><span>{sc.kind === "announce" ? `Announce on ${nameList(sc.targets ?? [], ents?.speakers)}` : nameList([sc.entity_id ?? ""], ents?.toggles)}</span></span>
+            <button type="button" className="np-btn small" aria-label={`Move ${sc.label} up`} disabled={i === 0}
+              onClick={() => { const n = [...value.shortcuts]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; set({ shortcuts: n }); }}>↑</button>
+            <button type="button" className="link-btn danger" onClick={() => set({ shortcuts: value.shortcuts.filter((x) => x !== sc) })}>Remove</button>
+          </div>
+        ))}
+      </div>
+      {entsError && <div className="form-error">{entsError}</div>}
+      {ents && value.shortcuts.length < 12 && <AddShortcut ents={ents} onAdd={(sc) => set({ shortcuts: [...value.shortcuts, sc] })} />}
+    </>)}
+  </>);
+}
+
+function nameList(ids: string[], known: ShortcutEntity[] | undefined): string {
+  return ids.map((id) => known?.find((k) => k.entity_id === id)?.name ?? id).join(", ");
+}
+
+function AddShortcut({ ents, onAdd }: { ents: { toggles: ShortcutEntity[]; speakers: ShortcutEntity[] }; onAdd: (sc: Shortcut) => void }) {
+  const [kind, setKind] = useState<"toggle" | "announce">("toggle");
+  const [entity, setEntity] = useState("");
+  const [targets, setTargets] = useState<string[]>([]);
+  const [label, setLabel] = useState("");
+  const [emoji, setEmoji] = useState("");
+  const ready = label.trim() && (kind === "toggle" ? !!entity : targets.length > 0);
+  function add() {
+    onAdd({ id: Math.random().toString(36).slice(2, 10), label: label.trim(), emoji: emoji.trim(), kind,
+      ...(kind === "toggle" ? { entity_id: entity } : { targets }) });
+    setEntity(""); setTargets([]); setLabel(""); setEmoji("");
+  }
+  return (
+    <div className="add-shortcut">
+      <Segmented value={kind} onChange={(v) => setKind(v as "toggle" | "announce")}
+        options={[{ value: "toggle", label: "Light, switch or script" }, { value: "announce", label: "Announcement" }]} />
+      {kind === "toggle" ? (
+        <select className="input" value={entity} onChange={(e) => {
+          setEntity(e.target.value);
+          const n = ents.toggles.find((t) => t.entity_id === e.target.value)?.name;
+          if (n && !label.trim()) setLabel(n.slice(0, 30));
+        }}>
+          <option value="">Choose from Home Assistant…</option>
+          {ents.toggles.map((t) => <option key={t.entity_id} value={t.entity_id}>{t.name} ({t.entity_id})</option>)}
+        </select>
+      ) : (
+        <div className="chip-row">
+          {ents.speakers.map((sp) => (
+            <button key={sp.entity_id} type="button" className={"chip-btn" + (targets.includes(sp.entity_id) ? " on" : "")}
+              onClick={() => { setTargets(targets.includes(sp.entity_id) ? targets.filter((x) => x !== sp.entity_id) : [...targets, sp.entity_id]); if (!label.trim()) setLabel("Announce"); }}>
+              {sp.name}
+            </button>
+          ))}
+          {ents.speakers.length === 0 && <span className="muted">No speakers or voice satellites in Home Assistant.</span>}
+        </div>
+      )}
+      <div className="add-shortcut-row">
+        <input className="input" style={{ width: "4.5rem", textAlign: "center" }} maxLength={8} placeholder="💡" value={emoji} onChange={(e) => setEmoji(e.target.value)} aria-label="Emoji" />
+        <input className="input" maxLength={30} placeholder="Button name" value={label} onChange={(e) => setLabel(e.target.value)} />
+        <button type="button" className="btn" disabled={!ready} onClick={add}>Add</button>
+      </div>
+    </div>
   );
 }
 
