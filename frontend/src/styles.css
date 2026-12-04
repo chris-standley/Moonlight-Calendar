@@ -1906,3 +1906,32 @@ label.btn.disabled { opacity: 0.6; pointer-events: none; }
 .menu-right:not(.layout-phone):not(.portrait) { grid-template-columns: 1fr auto; }
 .menu-right:not(.layout-phone):not(.portrait) .rail { grid-column: 2; grid-row: 1; border-right: 0; border-left: 1px solid var(--line); }
 .menu-right:not(.layout-phone):not(.portrait) .main { grid-column: 1; grid-row: 1; position: relative; }
+
+/* ---- screensaver while music plays (Settings › Screensaver › While music plays: Album art) */
+.ss-music { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #111; animation: fade 0.8s; }
+.ss-music-in { position: absolute; inset: 0; display: grid; grid-template-columns: auto minmax(0, 32rem); justify-content: center; align-items: center; gap: 3rem; padding: 5.5rem 3rem 3rem; }
+.ss-music .np-art.big { width: min(38cqw, 62cqh); box-shadow: 0 1.4rem 3.4rem rgba(0, 0, 0, 0.5); }
+.ss-music .np-title { font-size: 2.6rem; }
+.ss-music .np-artist { font-size: 1.5rem; }
+.ss-music .np-album { font-size: 1.15rem; }
+.ss-music .ss-np-ctl { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 0.4rem; }
+.ss-music .np-transport.big { justify-content: flex-start; }
+/* The clock moves to a small line at the top left; the corner extras make way for the music. */
+.screensaver.music .ss-shade, .screensaver.music .ss-right { display: none; }
+.screensaver.music .ss-info { top: 1.6rem; bottom: auto; left: 2.2rem; display: flex; align-items: baseline; gap: 1rem; }
+.screensaver.music .ss-time { font-size: 2.2rem; }
+.screensaver.music .ss-date { font-size: 1.2rem; margin: 0; }
+.screensaver.music .ss-wx { order: 3; font-size: 1.2rem; margin: 0; }
+.screensaver.music .ss-wx svg { width: 26px; height: 26px; }
+.screensaver.music .ss-hilo { display: none; }
+.layout-compact .ss-music-in { gap: 2rem; padding: 4.6rem 2rem 2rem; }
+.layout-compact .ss-music .np-title { font-size: 2rem; }
+.layout-compact .ss-music .np-artist { font-size: 1.2rem; }
+.layout-compact.short .ss-music-in { gap: 1.4rem; padding: 3.6rem 1.4rem 1.2rem; }
+.layout-compact.short .ss-music .np-album { display: none; }
+.layout-compact.short .ss-music .np-title { font-size: 1.6rem; }
+/* Upright screens and phones: art on top, the rest below */
+.layout-compact.portrait .ss-music-in, .layout-phone .ss-music-in { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 1.6rem; padding: 4.6rem 1.6rem 2rem; }
+.layout-compact.portrait .ss-music .np-art.big, .layout-phone .ss-music .np-art.big { width: min(80cqw, 40cqh); }
+.layout-compact.portrait .ss-music .np-detail, .layout-phone .ss-music .np-detail { width: 100%; max-width: 32rem; }
+.layout-compact.portrait .screensaver.music .ss-info, .layout-phone .screensaver.music .ss-info { left: 1.4rem; }

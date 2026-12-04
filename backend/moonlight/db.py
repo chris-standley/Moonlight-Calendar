@@ -307,6 +307,7 @@ DEFAULT_SETTINGS = {
     "screensaver_seconds": 10,
     "photo_details": True,  # when and where each photo was taken, small at the top right
     "screensaver_countdowns": False,  # the next two countdowns on the screensaver (off: static text can burn in on OLED)
+    "screensaver_music": "full",  # while the screen's speaker plays: "full" album art and controls, or a "card" over the photos
     "idle_minutes": {"large": 5, "compact": 3, "small": 3, "phone": 0},
     # Per style of screen: which sections the menu shows (Settings is always there) and which one it opens on.
     # Used where there is no paired screen (the Home Assistant app and sidebar) and to start a new screen's setup.

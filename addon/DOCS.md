@@ -140,8 +140,11 @@ integration shows its whole Sonos queue without a token.
 If a screen's speaker is a Music Assistant player that's idle while someone plays on that Sonos from the Sonos app,
 the screen shows and controls what the Sonos app is playing.
 
-The screensaver shows the album art with play/pause, skip and volume while music is playing (and for 15 minutes after
-it's paused); tapping the controls doesn't wake the screen, and tapping anywhere else on the card opens the Music tab.
+While the screen's speaker is playing, the screensaver swaps the photos for the album art, large, with the track,
+progress, play/pause, skip and volume, and the time small at the top (it goes back to photos two minutes after a pause).
+Tapping the controls doesn't wake the screen; tapping anywhere else does. To keep the photos and show a small card
+over them instead, set Settings > Photo screensaver > While music plays on the screen's speaker to Small card; that
+card stays for 15 minutes after a pause, and tapping it away from the controls opens the Music tab.
 
 Moonlight follows the speaker over Home Assistant's WebSocket API, so changes made in the Sonos or Music Assistant
 apps appear straight away; while Home Assistant restarts it falls back to checking every few seconds. Album art is
