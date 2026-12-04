@@ -209,7 +209,7 @@ def test_one_address_and_per_screen_setup(app_on, ha):
     assert d["layout"] == "large" and d["own_setup"] is False
     assert d["setup"] == {"start": "calendar", "sections": ["calendar", "chores", "rewards", "meals", "recipes", "lists",
                                                          "nursery", "security", "energy"],
-                          "speaker": "", "idle_minutes": 5, "top_bar": True, "menu_right": False, "ha_header": True, "camera_viewer": ""}
+                          "speaker": "", "idle_minutes": 5, "top_bar": True, "menu_right": False, "ha_header": True, "settings_tab": True, "camera_viewer": "", "kiosk_assist": ""}
     auth = {"Authorization": f"Bearer {token}"}
     me = s.get("/api/auth/status", headers=auth).json()["display"]
     assert me["name"] == "Landing" and me["current"] and me["setup"]["start"] == "calendar"
@@ -220,7 +220,7 @@ def test_one_address_and_per_screen_setup(app_on, ha):
         "sections": ["meals", "today"], "start": "meals", "speaker": "media_player.landing", "idle_minutes": 10}})
     assert r.status_code == 200, r.text
     assert r.json()["setup"] == {"start": "meals", "sections": ["today", "meals"], "speaker": "media_player.landing",
-                                 "idle_minutes": 10, "top_bar": True, "menu_right": False, "ha_header": True, "camera_viewer": ""} and r.json()["own_setup"] is True
+                                 "idle_minutes": 10, "top_bar": True, "menu_right": False, "ha_header": True, "settings_tab": True, "camera_viewer": "", "kiosk_assist": ""} and r.json()["own_setup"] is True
     shown = {x["name"]: x for x in ha.get("/api/displays").json()}
     assert shown["Study"]["setup"]["start"] == "calendar" and shown["Study"]["own_setup"] is False
     # Style settings change the screens that follow them, not the one with its own setup.
@@ -367,13 +367,16 @@ def test_small_style_top_bar_and_camera_viewer(app_on, ha):
     assert s["screens"]["small"]["top_bar"] is False and s["idle_minutes"]["small"] == 3
 
     url = f"/api/displays/{d['id']}"
-    for bad_setup in ({"top_bar": "no"}, {"menu_right": 1}, {"ha_header": "off"}, {"camera_viewer": "camera.driveway"}, {"camera_viewer": 3}):
+    for bad_setup in ({"top_bar": "no"}, {"menu_right": 1}, {"ha_header": "off"}, {"settings_tab": 0},
+                      {"kiosk_assist": "esphome.ks_echo_show_5_open_url"}, {"camera_viewer": "camera.driveway"}, {"camera_viewer": 3}):
         assert ha.patch(url, json={"pin": PIN, "setup": bad_setup}).status_code == 400
-    r = ha.patch(url, json={"pin": PIN, "setup": {"top_bar": True, "menu_right": True, "ha_header": False,
+    r = ha.patch(url, json={"pin": PIN, "setup": {"top_bar": True, "menu_right": True, "ha_header": False, "settings_tab": False,
+                                                  "kiosk_assist": "esphome.ks_echo_show_5_vs_wake",
                                                   "camera_viewer": "select.office_echo_show_5_camera_view"}})
     assert r.status_code == 200, r.text
     assert r.json()["setup"]["top_bar"] is True and r.json()["setup"]["menu_right"] is True
-    assert r.json()["setup"]["ha_header"] is False
+    assert r.json()["setup"]["ha_header"] is False and r.json()["setup"]["settings_tab"] is False
+    assert r.json()["setup"]["kiosk_assist"] == "esphome.ks_echo_show_5_vs_wake"
     assert r.json()["setup"]["camera_viewer"] == "select.office_echo_show_5_camera_view"
 
     # Per style too, from Settings: a compact screen without its top bar.

@@ -51,6 +51,12 @@ class FakePipelineHA:
             return httpx.Response(200, text="1")
         if request.url.path.startswith("/core/api/tts_proxy/"):
             return httpx.Response(200, content=MP3, headers={"content-type": "audio/mpeg"})
+        if request.url.path == "/core/api/services":
+            return httpx.Response(200, json=[{"domain": "esphome", "services": {
+                "ks_echo_show_5_vs_wake": {}, "ks_echo_show_5_open_url": {}}}, {"domain": "light", "services": {"turn_on": {}}}])
+        if request.url.path == "/core/api/services/esphome/ks_echo_show_5_vs_wake":
+            self.calls.append(("wake", json.loads(request.content)))
+            return httpx.Response(200, json=[])
         if request.url.path == "/core/api/services/media_player/play_media":
             self.calls.append(json.loads(request.content))
             return httpx.Response(200, json=[])
@@ -519,3 +525,15 @@ def test_replay_sample(client, ha):
     assert all(t["woke"] == "ok_nabu" for t in got["tries"])
     runs = [r for r in ha.runs if r["start_stage"] == "wake_word"]
     assert len(runs) == 3 and all(r["end_stage"] == "wake_word" for r in runs)
+
+
+def test_assist_button_wakes_the_kiosks_own_assistant(client, ha, monkeypatch):
+    """On a kiosk whose app holds the microphone (Kiosk Satellite), the screen's Assist button starts that app's
+    assistant instead of listening in the page."""
+    from moonlight import auth
+    assert client.get("/api/voice/kiosks").json() == [{"action": "esphome.ks_echo_show_5_vs_wake", "name": "ks echo show 5"}]
+    assert client.post("/api/voice/kiosk").status_code == 409  # not a screen with one
+    screen = {"id": "ds_1", "setup": json.dumps({"kiosk_assist": "esphome.ks_echo_show_5_vs_wake"})}
+    monkeypatch.setattr(auth, "current", lambda request: {"via": "display", "display": screen, "user": None})
+    assert client.post("/api/voice/kiosk").json() == {"ok": True}
+    assert ha.calls[-1] == ("wake", {"slot": 1})

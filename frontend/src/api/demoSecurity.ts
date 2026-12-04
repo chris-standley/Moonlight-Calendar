@@ -4,7 +4,7 @@ import {
   AlarmState, Api, ApiError, PopupTarget, SecurityAlert, SecurityCamera, SecurityOptions, SecurityOverview, SecuritySensor, SecuritySettings, Topic,
 } from "./types";
 
-type Extras = Pick<Api, "security" | "securityAlerts" | "securityOptions" | "testSecurityAlert" | "setAlarm" | "cameraViewers" | "openInViewer">;
+type Extras = Pick<Api, "security" | "securityAlerts" | "securityOptions" | "testSecurityAlert" | "setAlarm" | "cameraViewers" | "openInViewer" | "kioskAssistants" | "kioskWake">;
 const ALARM_LABEL: Record<string, string> = {
   disarmed: "Disarmed", arming: "Arming", armed_away: "Armed away", armed_home: "Armed home", armed_night: "Armed night",
   armed_vacation: "Armed vacation",
@@ -98,6 +98,8 @@ export function demoSecurity(emit: (...t: Topic[]) => void, settings: () => Secu
       emit("security");
       return { ok: true, state: panel.state };
     },
+    async kioskAssistants() { return [{ action: "esphome.ks_echo_show_5_vs_wake", name: "ks echo show 5" }]; },
+    async kioskWake() { /* the kiosk listens; nothing to show here */ },
     async cameraViewers() {
       return [{ entity_id: "select.office_echo_show_5_camera_view", name: "Echo Show 5 Camera view", options: ["Closed", "Overview", "Front door", "Driveway"] }];
     },

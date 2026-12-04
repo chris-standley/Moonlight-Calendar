@@ -176,7 +176,9 @@ export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout
   const setup = { ...chosen, sections: chosen.sections.filter((x) => x !== "nursery" || nursery.config?.configured) };
   // Music comes with a speaker: it's there whenever this screen has one (Settings > Screens > Set up > Speaker).
   const speaker = screen?.setup?.speaker ?? settings?.media_players?.[style] ?? "";
-  const nav = NAV.filter((n) => n.key === "settings" || (n.key === "music" ? !!speaker : setup.sections.includes(n.key as Section)));
+  // Settings can be left out of a small kiosk's menu (Settings › Screens); holding the menu still opens it.
+  const settingsTab = chosen.settings_tab !== false;
+  const nav = NAV.filter((n) => (n.key === "settings" ? settingsTab : false) || (n.key === "music" ? !!speaker : setup.sections.includes(n.key as Section)));
   // Stood upright, a compact screen's menu is a bottom bar: the chosen tabs (else the first four), the rest under More.
   const picked = nav.filter((n) => chosen.bar?.includes(n.key));
   // A short screen's rail holds seven; the chosen tabs come first there too.
@@ -248,7 +250,7 @@ export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout
       <div className={`app layout-${layout}` + (small ? " small" : "") + (shape ? " " + shape : "") + (topBar ? "" : " no-topbar") + (chosen.menu_right ? " menu-right" : "") + (EMBEDDED ? " embedded" : "")} ref={root}>
        <MediaProvider api={api} layout={style}>
        <VoiceProvider api={api} layout={style}>
-        <nav className="rail">
+        <nav className="rail" {...(settingsTab ? {} : holdFor(() => setTab("settings")))}>
           <div className="rail-logo"><Logo size={layout === "large" ? 44 : 34} /></div>
           {!topBar && <RailClock />}
           {bar.map((n) => (
@@ -317,6 +319,20 @@ export function App({ api, layout: style, onLayout }: { api: Api; layout: Layout
       </div>
     </AppProvider>
   );
+}
+
+/** Press and hold for 1.5 seconds (Settings, when it's left out of the menu). */
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+let holdFired = false; // kept outside the render, which the hold itself triggers
+function holdFor(fn: () => void) {
+  const stop = () => { clearTimeout(holdTimer); holdTimer = undefined; };
+  return {
+    onPointerDown: () => { stop(); holdFired = false; holdTimer = setTimeout(() => { holdTimer = undefined; holdFired = true; fn(); }, 1500); },
+    onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
+    // The tap that ends a hold doesn't also pick the menu item under the finger.
+    onClickCapture: (e: { stopPropagation(): void }) => { if (holdFired) { holdFired = false; e.stopPropagation(); } },
+    onContextMenu: (e: { preventDefault(): void }) => e.preventDefault(),
+  };
 }
 
 /** Moonlight opened from Home Assistant's sidebar sits in an iframe under Home Assistant's own header (a menu button

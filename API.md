@@ -458,6 +458,9 @@ offers is read again every 5 minutes (or with `refresh`). Screens only ever name
 - `GET /api/security/cameras/{entity}/hd/hls/master_playlist.m3u8` -> the same, always from the camera's own
   full-resolution stream: `video_hd_url` (equal to `video_url` when HA has no lighter channel). Large screens and the
   Apple TV play this one.
+- `GET /api/voice/kiosks` -> `[{action, name}]`: kiosk apps' own voice assistants (Kiosk Satellite's
+  `esphome.<kiosk>_vs_wake` actions), for Settings > Screens. `POST /api/voice/kiosk` -> `{ok}`: runs this screen's
+  `kiosk_assist` with `{slot: 1}`, as if its wake word fired. 409 when the screen has none.
 - `GET /api/security/viewers` -> `[{entity_id, name, options}]`: kiosk apps' own camera viewers in Home Assistant, the
   `select.*_camera_view` entities (Kiosk Satellite), for Settings > Screens.
 - `POST /api/security/cameras/{entity}/viewer` (`entity` a shown camera, or `all`) -> `{viewer, view}`: shows it in
@@ -672,7 +675,8 @@ it has choices of its own. The frontend takes the style from `GET /api/auth/stat
 - `GET /api/displays` -> `[Display]` (not revoked)
 - `PATCH /api/displays/{id}` `{pin, name?, layout?, setup?}` -> Display. `setup` = `{start?, sections?, speaker?,
   idle_minutes?, bar?, top_bar?, menu_right?, camera_viewer?}` merged into the screen's own setup (`top_bar` false hides
-  the clock and weather bar; `menu_right` puts the menu down the right in landscape; `ha_header` false hides Home Assistant's own header
+  the clock and weather bar; `menu_right` puts the menu down the right in landscape; `settings_tab` false leaves Settings out of the menu (holding the menu for 1.5 s opens it); `kiosk_assist` an
+  `esphome.<kiosk>_vs_wake` action, so the Assist button starts that kiosk app's own assistant; `ha_header` false hides Home Assistant's own header
   above Moonlight opened from its sidebar (ingress is the same origin, so the page hides it in the parent); `camera_viewer` a `select.*` id or `""`, see Security; `speaker` a `media_player.*` id or `""` for none; `bar` as in
   Settings `screens`, null = back to automatic; hiding the start
   section moves it to the first one left), or `null` to follow its style again. A `service` has no style or setup.

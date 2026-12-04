@@ -94,7 +94,10 @@ export const SECTIONS: Section[] = ["today", "calendar", "chores", "rewards", "m
 /** `top_bar`: false hides the clock and weather bar along the top (the small style starts without it). */
 /** `menu_right`: the menu down the right-hand side instead of the left (landscape). */
 /** `ha_header`: false hides Home Assistant's own header (menu button and "Moonlight") above Moonlight opened from its sidebar. */
-export interface ScreenSetup { start: Section; sections: Section[]; bar?: BarTab[] | null; top_bar?: boolean; menu_right?: boolean; ha_header?: boolean }
+/** `settings_tab`: false leaves Settings out of the menu (hold the menu to open it). */
+export interface ScreenSetup {
+  start: Section; sections: Section[]; bar?: BarTab[] | null; top_bar?: boolean; menu_right?: boolean; ha_header?: boolean; settings_tab?: boolean;
+}
 export type BarTab = Section | "music" | "settings";
 export const BAR_MAX = 4;
 export const DEFAULT_SCREENS: Record<Layout, ScreenSetup> = {
@@ -266,7 +269,9 @@ export interface Display {
  *  (Kiosk Satellite's select.<kiosk>_camera_view): cameras open there instead of in Moonlight ("" = in Moonlight). */
 export interface DisplaySetup {
   start: Section; sections: Section[]; speaker: string; idle_minutes: number; bar?: BarTab[] | null;
-  top_bar?: boolean; menu_right?: boolean; ha_header?: boolean; camera_viewer?: string;
+  top_bar?: boolean; menu_right?: boolean; ha_header?: boolean; settings_tab?: boolean; camera_viewer?: string;
+  /** A kiosk app's own voice assistant (Kiosk Satellite's esphome.<kiosk>_vs_wake): the Assist button starts it. */
+  kiosk_assist?: string;
 }
 export interface DisplayPatch { pin: string; name?: string; layout?: Layout; setup?: Partial<DisplaySetup> | null }
 export const DEFAULT_IDLE: Record<Layout, number> = { large: 5, compact: 3, small: 3, phone: 0 };
@@ -757,6 +762,10 @@ export interface Api {
   energyOptions(refresh?: boolean): Promise<EnergyOptions>;
   // Voice: Assist from Home Assistant (see API.md "Voice")
   voiceStatus(layout: Layout): Promise<VoiceStatus>;
+  /** Kiosk apps' own voice assistants in Home Assistant, as the action that wakes each. */
+  kioskAssistants(): Promise<{ action: string; name: string }[]>;
+  /** Start this screen's kiosk assistant listening (setup `kiosk_assist`). */
+  kioskWake(): Promise<void>;
   voice(layout: Layout, onEvent: (e: VoiceEvent) => void): VoiceLink;
   resetDemo?(): Promise<void>;
 }

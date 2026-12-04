@@ -354,7 +354,16 @@ function VoiceSheet({ phase, turns, notice, canHear, levelRef, onListen, onStop,
 /** The top bar's mic: opens Assist. A dot shows while the wake word is listening. */
 export function VoiceButton() {
   const { status, waking, open } = useVoice();
-  const { layout } = useApp();
+  const { api, layout, screen, toast } = useApp();
+  // A kiosk whose own app holds the microphone (Kiosk Satellite): the button starts that app's assistant instead.
+  if (screen?.setup?.kiosk_assist) {
+    return (
+      <button className="tb-voice" aria-label="Assist"
+        onClick={() => api.kioskWake().catch((e) => toast(e instanceof Error ? e.message : "Couldn't start the assistant"))}>
+        <IconMic size={layout === "large" ? 30 : 24} />
+      </button>
+    );
+  }
   if (!status?.available) return null;
   return (
     <button className={"tb-voice" + (waking ? " waking" : "")} onClick={open} aria-label="Assist">
