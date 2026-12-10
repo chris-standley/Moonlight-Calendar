@@ -362,6 +362,47 @@ async def test_todo_entity(hass: HomeAssistant, moonlight_server) -> None:
     await unload(hass, entry)
 
 
+async def test_person_tasks_todo(hass: HomeAssistant, moonlight_server) -> None:
+    """Each person has a to-do list of today's tasks; adding to it adds a one-off task for them."""
+    entry = await setup(hass, moonlight_server)
+    eid = "todo.moonlight_alex_tasks"
+    assert hass.states.get(eid) is not None and hass.states.get("todo.moonlight_mia_tasks") is not None
+    await hass.services.async_call("todo", "add_item", {"item": "Take out the bins"},
+                                   target={"entity_id": eid}, blocking=True)
+    summary = await hass.async_add_executor_job(http, moonlight_server, "GET", "/api/summary")
+    today = summary["date"]
+    chores = await hass.async_add_executor_job(http, moonlight_server, "GET", f"/api/chores?date={today}")
+    new = next(c for c in chores if c["title"] == "Take out the bins")
+    assert new["person_id"] == "p_alex" and new["schedule"] == {"type": "once", "date": today}
+    got = await hass.services.async_call("todo", "get_items", {}, target={"entity_id": eid},
+                                         blocking=True, return_response=True)
+    item = next(i for i in got[eid]["items"] if i["summary"] == "Take out the bins")
+    assert item["uid"] == new["id"] and item["status"] == "needs_action"
+
+    await hass.services.async_call("todo", "update_item", {"item": new["id"], "rename": "Bins out",
+                                                           "status": "completed"},
+                                   target={"entity_id": eid}, blocking=True)
+    chores = await hass.async_add_executor_job(http, moonlight_server, "GET", f"/api/chores?date={today}")
+    done = next(c for c in chores if c["id"] == new["id"])
+    assert done["title"] == "Bins out" and done["completed"]
+    await hass.services.async_call("todo", "update_item", {"item": new["id"], "status": "needs_action"},
+                                   target={"entity_id": eid}, blocking=True)
+    chores = await hass.async_add_executor_job(http, moonlight_server, "GET", f"/api/chores?date={today}")
+    assert not next(c for c in chores if c["id"] == new["id"])["completed"]
+
+    # A repeating task can't be deleted from HA; a one-off one can.
+    repeating = next((c for c in chores if c["person_id"] == "p_mia" and c["schedule"]["type"] != "once"), None)
+    if repeating:
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call("todo", "remove_item", {"item": repeating["id"]},
+                                           target={"entity_id": "todo.moonlight_mia_tasks"}, blocking=True)
+    await hass.services.async_call("todo", "remove_item", {"item": new["id"]}, target={"entity_id": eid},
+                                   blocking=True)
+    chores = await hass.async_add_executor_job(http, moonlight_server, "GET", f"/api/chores?date={today}")
+    assert all(c["id"] != new["id"] for c in chores)
+    await unload(hass, entry)
+
+
 async def test_calendar_entity(hass: HomeAssistant, moonlight_server) -> None:
     entry = await setup(hass, moonlight_server)
     start = dt_util.start_of_local_day()
