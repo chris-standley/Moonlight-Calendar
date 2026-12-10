@@ -40,6 +40,7 @@ automatically; deleted ones become unavailable.
 | `sensor.moonlight_tonight_s_dinner` | - | Tonight's dinner, or `Nothing planned` | `date`, `notes` |
 | `sensor.moonlight_next_event` | - | Title of the next event to start | `start`, `end`, `all_day`, `people`, `location` |
 | `todo.moonlight_groceries` | list | Open items | Add, rename, complete, set due date, delete |
+| `todo.moonlight_mia_tasks` | person | Tasks still to do today | Add (a one-off task, today or on its due date), rename, tick off (awards stars), delete one-off tasks |
 | `calendar.moonlight_mia` | person | `on` during an event | Current or next event; full history/agenda via the calendar panel |
 
 Calendar times are Moonlight's household-local times interpreted in Home Assistant's configured time zone.
@@ -173,6 +174,11 @@ Two things come back as the event `moonlight_alert`, with `event`, `id`, `kind` 
 
 The `todo.*` entities also work with HA's own `todo.add_item`, `todo.update_item`, `todo.remove_item` and
 with Assist ("add milk to my groceries").
+
+Each person's `todo.moonlight_<name>_tasks` list is today's tasks for them. Pick it as that person's to-do
+list wherever a voice assistant knows who is talking (for example a kiosk with voice recognition), so
+"set a task for me to take out the bins" lands on the speaker's tasks. Repeating tasks show here on the
+days they are due and can be ticked off or renamed; change or delete them in Moonlight.
 
 ## Example automations
 

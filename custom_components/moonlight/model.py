@@ -438,3 +438,19 @@ def due_param(due: date | datetime | None) -> str | None:
     if due is None:
         return None
     return (due.date() if isinstance(due, datetime) else due).isoformat()
+
+
+def chore_edit(current: dict, title: str | None, due: date | datetime | None) -> dict[str, Any]:
+    """The PATCH /api/chores body for a task edited as a to-do item (`current` from GET /api/chores).
+
+    A new title renames it. A due date moves a one-off task to that day; a repeating task keeps its
+    schedule (its due date is always the day shown)."""
+    patch: dict[str, Any] = {}
+    if title is not None and title.strip() and title.strip() != current.get("title"):
+        patch["title"] = title.strip()
+    schedule = current.get("schedule") or {}
+    if schedule.get("type") == "once" and due is not None:
+        new_day = (due.date() if isinstance(due, datetime) else due).isoformat()
+        if new_day != schedule.get("date"):
+            patch["schedule"] = {**schedule, "date": new_day}
+    return patch
