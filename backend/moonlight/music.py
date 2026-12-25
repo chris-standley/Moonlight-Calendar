@@ -76,7 +76,13 @@ def _smaller(src: str) -> str:
 
 def ma_settings(c) -> dict:
     saved = db.get_setting(c, SETTINGS_KEY, {}) or {}
-    return {"url": str(saved.get("url") or ""), "token": str(saved.get("token") or "")}
+    return {"url": str(saved.get("url") or ""), "token": str(saved.get("token") or ""),
+            "detected": str(saved.get("detected") or "")}
+
+
+def ma_linked() -> bool:
+    with db.connect() as c:
+        return bool(ma_settings(c)["token"])
 
 
 def ma_url_ok(url: str) -> bool:
@@ -172,17 +178,27 @@ def ma_client() -> MAClient | None:
         s = ma_settings(c)
     if not s["token"]:
         return None
-    return MAClient(s["url"] or _detected.get("url") or "", s["token"], _ma_connect)
+    # The address learnt this run, else the one learnt before a restart (kept with the token).
+    return MAClient(s["url"] or _detected.get("url") or s["detected"], s["token"], _ma_connect)
 
 
 _detected: dict[str, str] = {}
 
 
 def note_ma_url(src: Any) -> None:
-    """Music Assistant's own address, learnt from the image URLs it hands Home Assistant (its imageproxy)."""
+    """Music Assistant's own address, learnt from the image URLs it hands Home Assistant (its imageproxy). Kept in
+    the settings too, so a connection saved without an address still works after Moonlight restarts."""
     if isinstance(src, str) and "/imageproxy" in src and src.startswith(("http://", "https://")):
         p = urlsplit(src)
-        _detected["url"] = f"{p.scheme}://{p.netloc}"
+        url = f"{p.scheme}://{p.netloc}"
+        if _detected.get("url") == url:
+            return
+        _detected["url"] = url
+        with contextlib.suppress(Exception):
+            with db.connect() as c:
+                saved = db.get_setting(c, SETTINGS_KEY, {}) or {}
+                if saved.get("token") and saved.get("detected") != url:
+                    db.set_setting(c, SETTINGS_KEY, {**saved, "detected": url})
 
 
 # ---------------------------------------------------------------- helpers
@@ -235,6 +251,18 @@ class Music:
                 changed |= await self.svc.refresh(e)
         if changed:
             self.svc.notify()
+
+    async def ma_ready(self, attrs: dict) -> MAClient | None:
+        """Moonlight's own Music Assistant connection, with an address: learnt from the speaker's picture (MA's
+        imageproxy) or, failing that, from a few library items, when the connection was saved without one."""
+        ma = ma_client()
+        if ma is None or ma.url:
+            return ma
+        note_ma_url(attrs.get("entity_picture"))
+        if not _detected.get("url"):
+            with contextlib.suppress(Exception):
+                await self.browse_any_ma()
+        return ma_client() if _detected.get("url") else None
 
     async def browse_any_ma(self) -> None:
         """Ask Music Assistant (through HA) for a few library items, to learn its address from their images."""
@@ -338,13 +366,18 @@ class Music:
             return out
         if is_music_assistant(attrs):
             queue_id = attrs.get("active_queue") if isinstance(attrs.get("active_queue"), str) else entity
-            ma = ma_client()
-            if ma is not None and ma.url:
+            ma = await self.ma_ready(attrs)
+            problem = None
+            if ma is not None:
                 try:
-                    return await self._ma_queue(ma, queue_id, art_url)
+                    return {**await self._ma_queue(ma, queue_id, art_url), "ma_linked": True, "ma_error": None}
                 except MAError as e:
-                    log.info("Music Assistant queue: %s; using Home Assistant's", e)
-            return await self._ha_ma_queue(entity, art_url)
+                    problem = str(e)
+                    log.warning("Music Assistant queue: %s; using Home Assistant's", e)
+            elif ma_linked():
+                problem = "Couldn't work out Music Assistant's address: enter it in Settings > Music"
+                log.warning("Music Assistant queue: %s", problem)
+            return {**await self._ha_ma_queue(entity, art_url), "ma_linked": ma_linked(), "ma_error": problem}
         if entity in await self.sonos_entities():
             return await self._sonos_queue(entity, attrs, art_url)
         return out
@@ -422,9 +455,10 @@ class Music:
         if action not in ("play", "remove", "next"):
             raise MediaError("action must be play, remove or next", 400)
         if is_music_assistant(attrs):
-            ma = ma_client()
-            if ma is None or not ma.url:
-                raise MediaError("Changing the queue needs Music Assistant connected in Settings > Music", 409)
+            ma = await self.ma_ready(attrs)
+            if ma is None:
+                raise MediaError("Couldn't work out Music Assistant's address: enter it in Settings > Music" if ma_linked()
+                                 else "Changing the queue needs Music Assistant connected in Settings > Music", 409)
             queue_id = attrs.get("active_queue") if isinstance(attrs.get("active_queue"), str) else entity
             cmd = {"play": ("player_queues/play_index", {"queue_id": queue_id, "index": key}),
                    "remove": ("player_queues/delete_item", {"queue_id": queue_id, "item_id_or_index": key}),

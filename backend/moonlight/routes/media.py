@@ -144,9 +144,13 @@ async def queue(request: Request, layout: str = "compact"):
     eff, state, _, speaker = await media.resolve(svc, entity)
     art_url = media.now_playing(layout, eff, state, None, speaker)["art_url"]
     try:
-        return await music.for_service(svc).queue(eff, state, art_url)
+        out = await music.for_service(svc).queue(eff, state, art_url)
     except media.MediaError as e:
         raise _fail(e)
+    # ma_linked: Moonlight has its own Music Assistant connection; ma_error: why it couldn't use it just now.
+    out.setdefault("ma_linked", music.ma_linked())
+    out.setdefault("ma_error", None)
+    return out
 
 
 @router.post("/queue")
@@ -239,7 +243,8 @@ async def room_action(request: Request, body: dict = Body(...)):
 
 def _ma_out(c) -> dict:
     s = music.ma_settings(c)
-    return {"url": s["url"], "detected_url": music._detected.get("url"), "token_set": bool(s["token"])}
+    return {"url": s["url"], "detected_url": music._detected.get("url") or s["detected"] or None,
+            "token_set": bool(s["token"])}
 
 
 @router.get("/music-assistant")
@@ -275,7 +280,8 @@ async def save_ma(body: dict = Body(...)):
     except media.MediaError as e:
         raise HTTPException(status_code=400 if e.status == 400 else 424, detail=str(e))
     with db.connect() as c:
-        db.set_setting(c, music.SETTINGS_KEY, {"url": url, "token": token.strip()})
+        db.set_setting(c, music.SETTINGS_KEY, {"url": url, "token": token.strip(),
+                                               "detected": "" if url else target})
         out = _ma_out(c)
     await hub.broadcast("media")
     return out

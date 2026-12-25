@@ -167,7 +167,7 @@ private struct TVQueue: View {
                         .buttonStyle(CardButtonStyle())
                     }
                     if !q.full && q.source == "music_assistant" {
-                        Text("Connect Music Assistant in Settings › Music on a wall screen to see the whole queue.")
+                        Text(q.ma_linked == true ? q.shortNote : "Connect Music Assistant in Settings › Music on a wall screen to see the whole queue.")
                             .font(Theme.font(20, .bold)).foregroundStyle(Theme.muted).padding(.top, 8)
                     }
                 }

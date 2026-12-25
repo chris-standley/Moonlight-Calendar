@@ -2,7 +2,7 @@
 // controls, then three panes: Up next (the queue), Library (browse and search Music Assistant, or a Sonos speaker's
 // favourites; play now, next, or at the end of the queue) and Rooms (group speakers, each room's volume).
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, Enqueue, MediaBrowse, MediaItem, MediaRooms, QueueTrack } from "../api/types";
+import { ApiError, Enqueue, MediaBrowse, MediaItem, MediaQueue, MediaRooms, QueueTrack } from "../api/types";
 import { useApp } from "../state";
 import { Segmented } from "../components/ui";
 import {
@@ -119,9 +119,7 @@ function QueuePane({ onLibrary }: { onLibrary: () => void }) {
       {next.length > 0 && <h3 className="mu-h">Up next{q.full && q.total ? <span> · {q.total - (q.current ?? -1) - 1} tracks</span> : null}</h3>}
       {next.map((t) => <TrackRow key={t.key} t={t} onClick={canAct ? () => setPick(t) : undefined} />)}
       {more > 0 && <p className="mu-note">and {more} more</p>}
-      {!q.full && q.source === "music_assistant" && (
-        <p className="mu-note">Home Assistant only says what's on now and next. Connect Music Assistant in Settings › Music to see and change the whole queue.</p>
-      )}
+      {!q.full && q.source === "music_assistant" && <p className="mu-note">{queueNote(q)}</p>}
       {pick && (
         <Actions title={pick.title} sub={pick.artist} onClose={() => setPick(null)} actions={[
           q.can_jump && { label: "Play now", icon: <IconPlay size={22} />, run: () => act(pick, "play") },
@@ -131,6 +129,12 @@ function QueuePane({ onLibrary }: { onLibrary: () => void }) {
       )}
     </div>
   );
+}
+
+/** Why only now and next are shown: no connection yet, or the connection didn't work just now. */
+function queueNote(q: MediaQueue): string {
+  if (!q.ma_linked) return "Home Assistant only says what's on now and next. Connect Music Assistant in Settings › Music to see and change the whole queue.";
+  return `Showing only now and next: ${q.ma_error || "Music Assistant didn't answer"}. It tries again each time this opens.`;
 }
 
 function TrackRow({ t, onClick }: { t: QueueTrack; onClick?: () => void }) {
