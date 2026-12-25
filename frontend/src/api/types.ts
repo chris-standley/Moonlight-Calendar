@@ -530,6 +530,8 @@ export type AccountStatus = "ok" | "auth_failed" | "error";
 export interface Account {
   id: string; kind: AccountKind; label: string; username: string; server_url: string;
   status: AccountStatus; last_error: string | null; last_sync: string | null; calendar_count: number;
+  /** When the server started refusing the sign-in (it is retried; auth_failed once refused for 30 minutes). */
+  auth_failing_since?: string | null;
 }
 export interface AccountIn { kind: AccountKind; username: string; password: string; server_url?: string; label?: string; pin: string }
 export interface SyncCalendar {

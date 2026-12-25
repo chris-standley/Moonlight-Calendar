@@ -812,6 +812,7 @@ export function demoApi(): Api {
         status: (a.password === "wrong" ? "auth_failed" : "ok") as Account["status"],
         last_error: a.password === "wrong" ? "iCloud did not accept the Apple ID or app-specific password. Reconnect it in Settings > Calendars." : null,
         last_sync: a.password === "wrong" ? null : nowDT(), calendar_count: 0,
+        auth_failing_since: a.password === "wrong" ? nowDT() : null,
       };
       accts().push(acct);
       const adults = st.people.filter((p) => p.role === "adult");

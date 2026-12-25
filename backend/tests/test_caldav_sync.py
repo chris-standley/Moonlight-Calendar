@@ -1,12 +1,14 @@
 """Calendar sync against a real CalDAV server (Radicale, in-thread on a random port)."""
 from __future__ import annotations
 
+import asyncio
 import os
 import socketserver
 import sqlite3
 import sys
 import threading
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
@@ -16,7 +18,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from moonlight import caldav_sync  # noqa: E402
+from moonlight import caldav_sync, db  # noqa: E402
 from moonlight.main import create_app  # noqa: E402
 
 radicale = pytest.importorskip("radicale")
@@ -408,14 +410,25 @@ def test_etag_conflict_returns_409(client, server, dav):
     assert client.get(f"/api/events/{dentist['id']}").status_code == 404
 
 
-def test_auth_failure_marks_account_and_reconnect(client, server, dav, db_file):
+def test_auth_failure_marks_account_and_reconnect(client, server, dav, db_file, monkeypatch):
     dav.make_calendar(name="Family", cal_id="family").save_event(
         ics("e1", "Swim", "20261010T090000", "20261010T100000"))
     acct = connect(client, server)
     sync(client, acct)
+    clock = {"now": datetime(2026, 12, 25, 12, 0)}
+    monkeypatch.setattr(caldav_sync, "_now", lambda: clock["now"])
     # The app-specific password gets revoked.
     with sqlite3.connect(db_file) as conn:
         conn.execute("UPDATE accounts SET password = 'revoked'")
+    # A refused sign-in is first only a sync error: iCloud sometimes refuses a good password for a while.
+    acct = sync(client, acct)
+    assert acct["status"] == "error" and "refused" in acct["last_error"]
+    assert acct["auth_failing_since"] == "2026-12-25T12:00:00"
+    assert client.get("/api/sync/status").json()["needs_reconnect"] is False
+    clock["now"] += timedelta(minutes=29)
+    assert sync(client, acct)["status"] == "error"
+    # Still refused after the grace period: now it asks for a reconnect.
+    clock["now"] += timedelta(minutes=2)
     acct = sync(client, acct)
     assert acct["status"] == "auth_failed" and "Reconnect" in acct["last_error"]
     assert client.get("/api/sync/status").json()["needs_reconnect"] is True
@@ -541,3 +554,60 @@ def test_skip_public_holidays_round_trips_through_caldav(client, server, dav):
     sync(client, acct)  # read back from the server: still a simple, editable repeat
     ev = by_title(events(client, "2026-12-21", "2026-12-22"), "School run")[0]
     assert ev["custom_repeat"] is False and ev["repeat"]["skip_holidays"] is True
+
+
+def test_refused_sign_in_that_recovers_clears_itself(client, server, dav, db_file, monkeypatch):
+    dav.make_calendar(name="Family", cal_id="family").save_event(
+        ics("e1", "Swim", "20261010T090000", "20261010T100000"))
+    acct = connect(client, server)
+    clock = {"now": datetime(2026, 12, 25, 12, 0)}
+    monkeypatch.setattr(caldav_sync, "_now", lambda: clock["now"])
+    real = caldav_sync.Remote.list_calendars
+    refuse = {"on": True}
+
+    def flaky(self, home):
+        if refuse["on"]:
+            raise caldav_sync.AuthFailed("login rejected")
+        return real(self, home)
+
+    monkeypatch.setattr(caldav_sync.Remote, "list_calendars", flaky)
+    assert sync(client, acct)["status"] == "error"
+    clock["now"] += timedelta(hours=1)
+    assert sync(client, acct)["status"] == "auth_failed"
+    # The server takes the same password again (Retry, or the hourly background retry): back to normal.
+    refuse["on"] = False
+    acct = sync(client, acct)
+    assert acct["status"] == "ok" and acct["last_error"] is None and acct["auth_failing_since"] is None
+    assert client.get("/api/sync/status").json()["needs_reconnect"] is False
+    # A later refusal starts a fresh grace period.
+    refuse["on"] = True
+    assert sync(client, acct)["status"] == "error"
+
+
+def test_loop_keeps_retrying_refused_sign_ins(db_file, monkeypatch):
+    acct_id = "a1"
+    with db.connect() as c:
+        c.execute("INSERT INTO accounts(id, kind, label, username, password, server_url, status, created_at) "
+                  "VALUES(?, 'icloud', 'Chris', 'u', 'p', 'https://x', 'auth_failed', ?)", (acct_id, db.now_iso()))
+    calls = []
+
+    def refused(account_id, force=False):
+        calls.append(account_id)
+        caldav_sync.auth_refused(account_id)
+        raise caldav_sync.AuthFailed("login rejected")
+
+    monkeypatch.setattr(caldav_sync, "sync_account", refused)
+
+    async def go():
+        m = caldav_sync.SyncManager(interval=120)
+        m.wake = asyncio.Event()
+        await m.sync_one(acct_id)
+        first = m.state[acct_id]["next"] - time.monotonic()
+        for _ in range(8):
+            await m.sync_one(acct_id)
+        return first, m.state[acct_id]["next"] - time.monotonic()
+
+    first, last = asyncio.run(go())
+    assert len(calls) == 9
+    assert 100 < first <= 120  # tried again soon
+    assert 3500 < last <= 3600  # then backs off to hourly, never gives up

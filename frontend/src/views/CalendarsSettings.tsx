@@ -26,7 +26,7 @@ const PALETTE = ["#FF9500", "#FF2968", "#CC73E1", "#1BADF8", "#63DA38", "#FFCC00
 export const APPLE_PASSWORDS_URL = "https://account.apple.com/account/manage/section/security";
 
 /** "just now", "5 min ago", "3 h ago", "12 Oct" from a naive local ISO datetime. */
-function ago(iso: string | null): string {
+export function ago(iso: string | null): string {
   if (!iso) return "never";
   const t = new Date(iso.length <= 16 ? iso + ":00" : iso).getTime();
   const min = Math.round((Date.now() - t) / 60000);
@@ -37,7 +37,7 @@ function ago(iso: string | null): string {
 }
 
 function statusText(a: Account): string {
-  if (a.status === "auth_failed") return "Sign-in stopped working · reconnect to keep syncing";
+  if (a.status === "auth_failed") return `Sign-in refused${a.auth_failing_since ? ` (first ${ago(a.auth_failing_since)})` : ""} · retrying hourly, or reconnect`;
   if (a.status === "error") return `Couldn't ${single(a.kind) ? "refresh" : "sync"}${a.last_error ? `: ${a.last_error}` : ""} · retrying`;
   return `${single(a.kind) ? "Checked" : "Synced"} ${ago(a.last_sync)}`;
 }
