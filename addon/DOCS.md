@@ -295,6 +295,12 @@ Settings > Calendars > Connect iCloud with an Apple ID and an app-specific passw
 (account.apple.com > Sign-In and Security > App-Specific Passwords), then choose which person each calendar
 belongs to. Moonlight syncs every 2 minutes and writes changes made on the screens back to iCloud.
 
+iCloud sometimes refuses a good app-specific password for a while. Moonlight keeps retrying (sooner at
+first, then hourly), and only shows the "iCloud sync is failing" banner once sign-ins have been refused for
+30 minutes. The banner's Retry tries again now with the saved password; Reconnect is only needed if Apple
+really cancelled the password (it does that when the Apple Account password changes). The banner clears by
+itself once iCloud accepts the password again.
+
 Settings > Calendars > Add calendar link shows a read-only published calendar (an ICS / webcal link), such
 as a work calendar, school term dates or bin days, refreshed every 15 minutes. For an Outlook / Microsoft 365
 work calendar: Outlook on the web > Settings > Calendar > Shared calendars > Publish a calendar, choose

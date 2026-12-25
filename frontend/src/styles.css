@@ -738,6 +738,7 @@ button.rw-emoji, button.rw-title { cursor: pointer; }
 .sb-text b { font-weight: 800; }
 .sb-text span { font-size: 0.88rem; font-weight: 600; }
 .sync-banner .btn { background: #d9771f; box-shadow: none; }
+.sync-banner .btn.ghost-on-warn { background: transparent; color: var(--warn-text); box-shadow: inset 0 0 0 1.5px var(--warn-line); }
 .layout-compact .sync-banner { margin: 0.1rem 1rem 0.4rem; }
 .layout-phone .sync-banner { margin: 0.1rem 0.8rem 0.4rem; }
 .layout-phone .sb-text span { display: none; }

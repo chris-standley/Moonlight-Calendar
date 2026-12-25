@@ -621,10 +621,41 @@ def reparse_all() -> None:
 def _set_status(account_id: str, status: str, error: str | None, synced: bool = False) -> None:
     with db.connect() as c:
         if synced:
-            c.execute("UPDATE accounts SET status=?, last_error=?, last_sync=? WHERE id=?",
+            c.execute("UPDATE accounts SET status=?, last_error=?, last_sync=?, auth_failing_since=NULL WHERE id=?",
                       (status, error, db.now_iso(), account_id))
         else:
             c.execute("UPDATE accounts SET status=?, last_error=? WHERE id=?", (status, error, account_id))
+
+
+# iCloud now and then refuses a good app-specific password for a while. A refused sign-in only asks for a
+# reconnect once sign-ins have kept failing for this long; until then it's shown as a sync error, retried.
+AUTH_GRACE = timedelta(minutes=float(os.environ.get("MOONLIGHT_AUTH_GRACE_MINUTES", "30")))
+_now = datetime.now  # tests move the clock
+
+
+def auth_refused(account_id: str) -> bool:
+    """Record a refused sign-in. Returns True once the account is marked auth_failed (refused for AUTH_GRACE)."""
+    with db.connect() as c:
+        acct = db.row(c, "SELECT kind, status, auth_failing_since FROM accounts WHERE id = ?", (account_id,))
+        if not acct:
+            return False
+        now = _now().replace(microsecond=0)
+        since = acct["auth_failing_since"]
+        if not since:
+            c.execute("UPDATE accounts SET auth_failing_since = ? WHERE id = ?", (now.isoformat(), account_id))
+            since = now.isoformat()
+        try:
+            started = datetime.fromisoformat(since)
+        except ValueError:
+            started = now
+        if acct["status"] == "auth_failed" or now - started >= AUTH_GRACE:
+            c.execute("UPDATE accounts SET status='auth_failed', last_error=? WHERE id=?",
+                      (auth_message(acct["kind"]), account_id))
+            return True
+        what = "iCloud" if acct["kind"] == "icloud" else "The calendar server"
+        c.execute("UPDATE accounts SET status='error', last_error=? WHERE id=?",
+                  (f"{what} refused the sign-in just now", account_id))
+        return False
 
 
 def _pull_calendar(remote: Remote, cal: dict, tz: ZoneInfo) -> bool:
@@ -685,7 +716,7 @@ def _sync_account(account_id: str, force: bool, last_try: bool) -> bool:
                 with db.connect() as c:
                     c.execute("UPDATE calendars SET ctag = ? WHERE id = ?", (ctag, cal["id"]))
         except AuthFailed:
-            _set_status(account_id, "auth_failed", auth_message(acct["kind"]))
+            auth_refused(account_id)
             raise
         except Unreachable as e:
             if last_try:
@@ -758,8 +789,10 @@ def _guard(acct: dict, fn, *args):
     try:
         return fn(*args)
     except AuthFailed:
-        _set_status(acct["id"], "auth_failed", auth_message(acct["kind"]))
-        raise AuthFailed(auth_message(acct["kind"]))
+        if auth_refused(acct["id"]):
+            raise AuthFailed(auth_message(acct["kind"]))
+        what = "iCloud" if acct["kind"] == "icloud" else "The calendar server"
+        raise AuthFailed(f"{what} refused the sign-in just now. Try again in a minute.")
 
 
 SAME_FIELDS = ("title", "start", "end", "all_day", "location", "notes", "repeat", "custom_repeat", "person_ids")
@@ -903,11 +936,17 @@ def delete_event(existing: dict) -> None:
 
 # ---------------------------------------------------------------- background loop
 
+# Refused logins: retried no less often than this while still within AUTH_GRACE, then at most hourly.
+AUTH_RETRY_GRACE_MAX = 300.0
+AUTH_RETRY_MAX = 3600.0
+
+
 class SyncManager:
     """Polls every CalDAV account every `interval` seconds and every ICS feed and Home Assistant calendar
     every `feed_interval` seconds (default 15 min), with exponential backoff on errors.
 
-    An account whose login fails is marked auth_failed and skipped until its credentials change.
+    A refused login is retried too, backing off to at most every AUTH_RETRY_MAX seconds once the account
+    is marked auth_failed (see auth_refused), so it recovers on its own when the server accepts it again.
     """
 
     def __init__(self, interval: float | None = None):
@@ -959,8 +998,13 @@ class SyncManager:
             changed = await asyncio.to_thread(sync_account, account_id, force)
             st.update(fails=0, next=_time.monotonic() + interval)
         except AuthFailed:
-            st.update(fails=0, next=_time.monotonic() + interval)
-            log.warning("Calendar account %s: login rejected; waiting for new credentials", account_id)
+            st["fails"] += 1
+            with db.connect() as c:
+                r = db.row(c, "SELECT status FROM accounts WHERE id = ?", (account_id,))
+            cap = AUTH_RETRY_MAX if r and r["status"] == "auth_failed" else AUTH_RETRY_GRACE_MAX
+            st["next"] = _time.monotonic() + min(interval * 2 ** (st["fails"] - 1), cap)
+            log.warning("Calendar account %s: login rejected; retry in %ds", account_id,
+                        st["next"] - _time.monotonic())
         except Exception as e:
             st["fails"] += 1
             # Retry sooner than a long feed interval, then back off to at most an hour.
@@ -975,13 +1019,10 @@ class SyncManager:
                 with db.connect() as c:
                     accts = db.rows(c, "SELECT id, status FROM accounts ORDER BY created_at")
                 for a in accts:
-                    if a["status"] == "auth_failed":
-                        continue
                     st = self.state.setdefault(a["id"], {"fails": 0, "next": 0.0})
                     if st["next"] <= _time.monotonic():
                         await self.sync_one(a["id"])
-                nexts = [self.state[a["id"]]["next"] for a in accts if a["status"] != "auth_failed"
-                         and a["id"] in self.state]
+                nexts = [self.state[a["id"]]["next"] for a in accts if a["id"] in self.state]
                 wait = min([n - _time.monotonic() for n in nexts] + [self.interval, self.feed_interval])
                 wait = max(1.0, wait)
             except asyncio.CancelledError:
