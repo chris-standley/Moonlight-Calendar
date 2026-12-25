@@ -449,6 +449,18 @@ struct MediaQueue: Codable {
     let can_jump: Bool
     let can_remove: Bool
     let can_move: Bool
+    /// Moonlight has its own Music Assistant connection (Settings › Music); older servers leave these out.
+    let ma_linked: Bool?
+    /// Why that connection couldn't be used just now.
+    let ma_error: String?
+
+    /// Why only now and next are shown.
+    var shortNote: String {
+        guard ma_linked == true else {
+            return "Home Assistant only says what's on now and next. Connect Music Assistant in Settings › Music on a wall screen to see and change the whole queue."
+        }
+        return "Showing only now and next: \(ma_error ?? "Music Assistant didn't answer"). It tries again each time this opens."
+    }
 }
 
 struct MediaRoom: Codable, Identifiable, Hashable {

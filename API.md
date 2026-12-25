@@ -395,7 +395,9 @@ All of these take the screen's `layout` and act only on its speaker (or the enti
 Pictures in their answers are `/api/media/thumb?k=<key>` links: the add-on fetches them (with HA's token for HA
 paths, Music Assistant's token for its image proxy) so no address or token reaches the screen.
 - `GET /api/media/queue?layout=` -> `{source: "music_assistant"|"sonos"|null, full: bool, total, current: int|null,
-  items: [{key, index, title, artist, album, duration, thumb, current}], can_jump, can_remove, can_move}`. Sources:
+  items: [{key, index, title, artist, album, duration, thumb, current}], can_jump, can_remove, can_move, ma_linked,
+  ma_error}`. `ma_linked` = Moonlight has its own Music Assistant connection; `ma_error` = why it couldn't be used
+  for this answer (so it fell back to now and next), else null. Sources:
   Music Assistant's own API when Moonlight has a Music Assistant token (Settings › Music; up to 80 tracks from the
   current one), otherwise Home Assistant's `music_assistant.get_queue` (current and next track only, `full: false`),
   or for a Sonos integration entity `sonos.get_queue` (the whole queue).
@@ -419,7 +421,8 @@ paths, Music Assistant's token for its image proxy) so no address or token reach
 ### Music Assistant connection (Settings › Music)
 - `GET /api/media/music-assistant` -> `{url, detected_url, token_set}`. The token is never returned.
 - `PUT /api/media/music-assistant` `{pin, url?, token?}` -> the same. `url` empty = the address Music Assistant gives
-  Home Assistant (learnt from its picture links); token kept if left out. Checked first by asking Music Assistant for
+  Home Assistant (learnt from its picture links, and kept with the token so it still works after a restart); token
+  kept if left out. Checked first by asking Music Assistant for
   its players over its WebSocket API: 400 if the token is refused, 424 if Music Assistant can't be reached.
 - `DELETE /api/media/music-assistant` `{pin}` -> forget the connection.
 

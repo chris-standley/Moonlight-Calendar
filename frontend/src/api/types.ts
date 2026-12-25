@@ -507,6 +507,10 @@ export interface MediaQueue {
   /** false: only the current and next track are known (Music Assistant without its own connection). */
   full: boolean; total: number; current: number | null; items: QueueTrack[];
   can_jump: boolean; can_remove: boolean; can_move: boolean;
+  /** Moonlight has its own Music Assistant connection (Settings > Music). */
+  ma_linked?: boolean;
+  /** Why that connection couldn't be used just now (so only now and next are shown). */
+  ma_error?: string | null;
 }
 export type QueueAction = "play" | "remove" | "next";
 export interface MediaRoom {

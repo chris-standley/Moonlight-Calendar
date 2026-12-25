@@ -261,7 +261,7 @@ private struct QueuePane: View {
                         .buttonStyle(.plain)
                     }
                     if !q.full && q.source == "music_assistant" {
-                        Text("Home Assistant only says what's on now and next. Connect Music Assistant in Settings › Music on a wall screen to see and change the whole queue.")
+                        Text(q.shortNote)
                             .font(Theme.text(.footnote)).foregroundStyle(Theme.muted).padding(.top, 8)
                     }
                 }

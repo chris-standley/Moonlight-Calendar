@@ -326,6 +326,49 @@ def test_music_assistant_unreachable_falls_back_to_home_assistant(client, fake):
     assert q["source"] == "music_assistant" and q["full"] is False and len(q["items"]) == 2
 
 
+def test_connection_saved_without_an_address_survives_a_restart(client, fake):
+    """Saved with the address left empty: the one learnt then is kept, so after a restart (nothing learnt yet this
+    run) the whole queue still comes from Music Assistant instead of quietly falling back to now and next."""
+    store: list = []
+    music.set_ma_connect(ws_factory(ma_answer(store), [], greeting=GREETING))
+    music.note_ma_url(MA_IMG)
+    assert client.put("/api/media/music-assistant", json={"pin": PIN, "token": "ma-token"}).status_code == 200
+    music._detected.clear()  # restart
+    assert client.get("/api/media/music-assistant").json()["detected_url"] == "http://10.0.0.5:8095"
+    q = client.get("/api/media/queue").json()
+    assert q["full"] is True and q["ma_linked"] is True and q["ma_error"] is None
+    assert client.post("/api/media/queue", json={"action": "play", "key": "q2"}).status_code == 200
+
+
+def test_address_learnt_from_the_speakers_picture(client, fake):
+    from moonlight import db
+    store: list = []
+    log: list = []
+    music.set_ma_connect(ws_factory(ma_answer(store), log, greeting=GREETING))
+    with db.connect() as c:  # saved by an older version: no address kept
+        db.set_setting(c, music.SETTINGS_KEY, {"url": "", "token": "ma-token"})
+    fake.states[KITCHEN] = kitchen_state(active_queue=KITCHEN, entity_picture="http://10.0.0.5:8095/imageproxy/x?size=512")
+    q = client.get("/api/media/queue").json()
+    assert q["full"] is True and log[0][0] == "ws://10.0.0.5:8095/ws"
+    with db.connect() as c:
+        assert music.ma_settings(c)["detected"] == "http://10.0.0.5:8095"
+
+
+def test_connected_but_failing_says_why_not_connect(client, fake):
+    @contextlib.asynccontextmanager
+    async def down(url):
+        raise OSError("connection refused")
+        yield  # pragma: no cover
+    music.set_ma_connect(down)
+    q = client.get("/api/media/queue").json()
+    assert q["ma_linked"] is False and q["ma_error"] is None  # not connected: the screen says to connect
+    from moonlight import db
+    with db.connect() as c:
+        db.set_setting(c, music.SETTINGS_KEY, {"url": "http://10.0.0.5:8095", "token": "ma-token"})
+    q = client.get("/api/media/queue").json()
+    assert q["full"] is False and q["ma_linked"] is True and "Couldn't reach Music Assistant" in q["ma_error"]
+
+
 # ---------------------------------------------------------------- rooms
 
 def test_rooms_offer_same_kind_of_speaker(client, fake):
