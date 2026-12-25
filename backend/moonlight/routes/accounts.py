@@ -25,6 +25,7 @@ def account_out(c, r: dict) -> dict:
         "id": r["id"], "kind": r["kind"], "label": r["label"], "username": r["username"],
         "server_url": r["server_url"], "status": r["status"], "last_error": r["last_error"],
         "last_sync": r["last_sync"], "calendar_count": n,
+        "auth_failing_since": r.get("auth_failing_since"),
     }
 
 
@@ -222,8 +223,8 @@ async def update_account(account_id: str, body: dict = Body(...)):
         url = _feed_url(body)
         p = await _preview(url)
         with db.connect() as c:
-            c.execute("UPDATE accounts SET password=?, server_url=?, status='ok', last_error=NULL, last_sync=? "
-                      "WHERE id=?", (url, p["masked_url"], db.now_iso(), account_id))
+            c.execute("UPDATE accounts SET password=?, server_url=?, status='ok', last_error=NULL, last_sync=?, "
+                      "auth_failing_since=NULL WHERE id=?", (url, p["masked_url"], db.now_iso(), account_id))
             cal = ics_feed.feed_calendar(c, account_id)
             c.execute("UPDATE calendars SET ctag = NULL WHERE id = ?", (cal["id"],))
         await asyncio.to_thread(ics_feed.store, cal["id"], p["fetched"])
@@ -234,8 +235,8 @@ async def update_account(account_id: str, body: dict = Body(...)):
         password = req_str(body, "password") if "password" in body else r["password"]
         home, found = await _verify(r["server_url"], username, password, r["kind"])
         with db.connect() as c:
-            c.execute("UPDATE accounts SET username=?, password=?, home_url=?, status='ok', last_error=NULL "
-                      "WHERE id=?", (username, password, home, account_id))
+            c.execute("UPDATE accounts SET username=?, password=?, home_url=?, status='ok', last_error=NULL, "
+                      "auth_failing_since=NULL WHERE id=?", (username, password, home, account_id))
             caldav_sync.store_calendars(c, account_id, found)
         caldav_sync.poke(account_id)
     with db.connect() as c:

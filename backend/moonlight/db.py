@@ -208,6 +208,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     home_url   TEXT,                       -- discovered calendar-home-set
     status     TEXT NOT NULL DEFAULT 'ok', -- ok | auth_failed | error
     last_error TEXT,
+    auth_failing_since TEXT,               -- first refused sign-in of the current run (see caldav_sync.AUTH_GRACE)
     last_sync  TEXT,
     created_at TEXT NOT NULL
 );
@@ -414,6 +415,8 @@ def init_db() -> None:
         for col, decl in CALENDAR_EXTRA_COLUMNS.items():
             if col not in have:
                 c.execute(f"ALTER TABLE calendars ADD COLUMN {col} {decl}")
+        if "auth_failing_since" not in {r[1] for r in c.execute("PRAGMA table_info(accounts)")}:
+            c.execute("ALTER TABLE accounts ADD COLUMN auth_failing_since TEXT")
         c.execute("CREATE INDEX IF NOT EXISTS events_calendar ON events(calendar_id)")
         have = {r[1] for r in c.execute("PRAGMA table_info(displays)")}
         if "setup" not in have:
