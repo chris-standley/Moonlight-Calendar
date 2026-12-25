@@ -271,3 +271,13 @@ def test_open_once_chore():
     assert model.open_once_chore(due, "p2", "Empty the dishwasher") is None  # done: a new run adds another
     assert model.open_once_chore(due, "p3", "Empty the dishwasher") is None  # a daily chore isn't reused
     assert model.open_once_chore(due, "p1", "Put the bins out") is None
+
+
+def test_chore_edit():
+    once = {"id": "a", "title": "Take out the bins", "schedule": {"type": "once", "date": "2026-12-10"}}
+    daily = {"id": "b", "title": "Make bed", "schedule": {"type": "daily"}}
+    assert model.chore_edit(once, "Take out the bins", None) == {}
+    assert model.chore_edit(once, " Bins out ", None) == {"title": "Bins out"}
+    assert model.chore_edit(once, None, date(2026, 12, 11)) == {"schedule": {"type": "once", "date": "2026-12-11"}}
+    assert model.chore_edit(once, None, datetime(2026, 12, 10, 9)) == {}
+    assert model.chore_edit(daily, None, date(2026, 12, 11)) == {}  # a repeating task keeps its schedule

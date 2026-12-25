@@ -108,8 +108,17 @@ class MoonlightClient:
     async def add_chore(self, chore: dict) -> dict:
         return await self._req("POST", "/api/chores", json=chore)
 
+    async def update_chore(self, chore_id: str, patch: dict) -> dict:
+        return await self._req("PATCH", f"/api/chores/{chore_id}", json=patch)
+
+    async def delete_chore(self, chore_id: str) -> None:
+        await self._req("DELETE", f"/api/chores/{chore_id}")
+
     async def complete_chore(self, chore_id: str, day: str) -> dict:
         return await self._req("POST", f"/api/chores/{chore_id}/complete", json={"date": day})
+
+    async def undo_chore(self, chore_id: str, day: str) -> dict:
+        return await self._req("DELETE", f"/api/chores/{chore_id}/complete", params={"date": day})
 
     async def adjust_points(self, person_id: str, change: int, reason: str, pin: str | None) -> dict:
         return await self._req("POST", "/api/points/adjust",

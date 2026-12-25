@@ -376,7 +376,9 @@ def test_settings_pin(client, db_file):
     assert client.post("/api/pin/verify", json={"pin": "1111"}).json() == {"ok": False}
     # Stored hashed, never in clear.
     raw = sqlite3.connect(db_file).execute("SELECT value FROM settings WHERE key='pin_hash'").fetchone()[0]
-    assert PIN not in raw and "pbkdf2" in raw
+    # (Check the hash's shape, not "PIN not in raw": the random hex can contain the PIN's digits by chance.)
+    scheme, rounds, salt_hex, digest_hex = json.loads(raw).split("$")
+    assert scheme == "pbkdf2_sha256" and int(rounds) > 0 and len(salt_hex) == 32 and len(digest_hex) == 64
     # Deleting a person needs the PIN.
     p = person(client)
     assert client.request("DELETE", f"/api/people/{p['id']}", json={"pin": "0"}).status_code == 403

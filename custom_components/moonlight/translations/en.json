@@ -97,6 +97,9 @@
     "todo": {
       "list": {
         "name": "List"
+      },
+      "tasks": {
+        "name": "{person} tasks"
       }
     }
   },
